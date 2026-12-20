@@ -1,23 +1,32 @@
 export const stepsPerHour = 4
 export const windowSteps = 2 * stepsPerHour
+const minutesPerStep = 60 / stepsPerHour
 
 // Quarter-hour boundaries measured from midnight, shared by all trial dates.
-const unavailable = [{ from: 10 * stepsPerHour + 1, to: 11 * stepsPerHour }]
+function quarterAt(hour: number, minute = 0) {
+  return hour * stepsPerHour + minute / minutesPerStep
+}
+
+const unavailable = [
+  { from: quarterAt(10, 45), to: quarterAt(11, 15) },
+  { from: quarterAt(19), to: quarterAt(20, 15) },
+]
 
 // The ruler includes every quarter hour. The selection indexes only the
 // two-hour windows we can actually confirm.
 function makeTimeline() {
   let next = 0
   let nextOffset = 0
+  // Leave a full two-hour window on both sides of each unavailable interval.
   return [
-    { title: 'Morgens', firstHour: 8, lastHour: 13, initialStep: 7 },
-    { title: 'Nachmittags', firstHour: 13, lastHour: 17, initialStep: 0 },
-    { title: 'Abend', firstHour: 18, lastHour: 22, initialStep: 0 },
-  ].flatMap(({ title, firstHour, lastHour, initialStep }) => {
-    const totalSteps = (lastHour - firstHour) * stepsPerHour
-    const offset = firstHour * stepsPerHour
+    { title: 'Morgens', firstHour: 8, end: quarterAt(13, 15), initialStep: 7 },
+    { title: 'Nachmittags', firstHour: 13, end: quarterAt(17), initialStep: 0 },
+    { title: 'Abend', firstHour: 17, end: quarterAt(22, 15), initialStep: 0 },
+  ].flatMap(({ title, firstHour, end, initialStep }) => {
+    const offset = quarterAt(firstHour)
+    const totalSteps = end - offset
     const gaps = unavailable
-      .filter(({ from, to }) => from < offset + totalSteps && to > offset)
+      .filter(({ from, to }) => from < end && to > offset)
       .map(({ from, to }) => ({ from: Math.max(0, from - offset), to: Math.min(totalSteps, to - offset) }))
     const starts = Array.from({ length: totalSteps - windowSteps + 1 }, (_, step) => step)
       .filter(step => !gaps.some(({ from, to }) => step < to && step + windowSteps > from))
@@ -70,7 +79,7 @@ export function advanceCursor(cursor: Cursor, delta: number): Cursor {
 }
 
 export function timeAt(step: number, firstHour: number) {
-  const minutes = firstHour * 60 + step * 15
+  const minutes = firstHour * 60 + step * minutesPerStep
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
 

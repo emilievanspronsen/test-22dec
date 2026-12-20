@@ -27,6 +27,8 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps } = period
+  const tick = Math.round(position)
+  const visibleGaps = gaps.filter(({ from, to }) => tick < to && tick + windowSteps > from)
   // Figma spaces the edges of the marks equally, not their centers. Account
   // for the wider hour labels while keeping the selected endpoints at the rim.
   let width = 0
@@ -35,8 +37,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
-    return { label, center, size, unavailable }
+    const unavailable = visibleGaps.some(({ from, to }) => step >= from && step < to)
+    return { label, center, unavailable }
   })
   function centerAt(step: number) {
     const index = Math.floor(step)
@@ -55,20 +57,16 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
       className="pointer-events-none absolute inset-0 will-change-transform"
       style={{ transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)` }}
     >
-      {gaps.map(({ from, to }) => {
-        const tick = Math.round(position)
-        if (tick >= to || tick + windowSteps <= from) return null
-        // Leave the hour labels clear as the hatched area moves with the scale.
-        const before = Math.max(0, from - 1)
-        return <span
+      {visibleGaps.map(({ from, to }) => (
+        <span
           key={from}
           className="unavailable-interval"
           style={{
-            left: `calc(${tickPosition(before)} + ${ticks[before].size / 2 + 6}px)`,
-            width: `calc(${tickPosition(to)} - ${tickPosition(before)} - ${(ticks[before].size + ticks[to].size) / 2 + 12}px)`,
+            left: tickPosition(from),
+            width: `calc(${tickPosition(to)} - ${tickPosition(from)})`,
           }}
         />
-      })}
+      ))}
       {ticks.map(({ label, unavailable }, step) => unavailable && !label ? null : (
         <span
           key={step}
@@ -76,7 +74,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           style={{ left: tickPosition(step) }}
         >
           {label ? (
-            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'}`}>
+            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'} ${unavailable ? 'bg-white' : ''}`}>
               {label}
             </span>
           ) : step % 2 === 0
