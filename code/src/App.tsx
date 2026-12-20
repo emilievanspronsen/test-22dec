@@ -33,8 +33,14 @@ const scaleInset = 6 + hourWidth / 2
 const quarterOffset = (hourWidth - dotWidth) / 4
 const markOffsets = [0, quarterOffset, 0, -quarterOffset]
 
-function railPosition(step: number, offset: number) {
-  return `calc(${step / windowSteps * 100}% + ${offset}px)`
+function markPosition(step: number, origin = 0) {
+  const offset = markOffsets[step % stepsPerHour]
+  return `calc(${(step - origin) / windowSteps * 100}% + ${offset}px)`
+}
+
+function gapStartMark(step: number) {
+  // For a half-hour start, align the white edge to the tick before the dot.
+  return step % stepsPerHour === stepsPerHour / 2 ? step - 1 : step
 }
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
@@ -42,8 +48,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
   const edge = `${-scaleInset}px`
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: scaleInset }}>
-      {/* Equal padding keeps each white gap centered on its time midpoint.
-          The outer pill clips it only once it scrolls past the inset marks. */}
+      {/* Keep the fill aligned with the marks until the outer pill clips it. */}
       {Array.from({ length: gaps.length + 1 }, (_, index) => {
         const previous = gaps[index - 1]
         const next = gaps[index]
@@ -53,8 +58,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           data-before-gap={!!next}
           data-after-gap={!!previous}
           style={{
-            left: previous ? `max(${edge}, ${railPosition(previous.to - position, quarterOffset)})` : edge,
-            right: next ? `max(${edge}, 100% - ${railPosition(next.from - position, -quarterOffset)})` : edge,
+            left: previous ? `max(${edge}, ${markPosition(previous.to, position)})` : edge,
+            right: next ? `max(${edge}, 100% - ${markPosition(gapStartMark(next.from), position)})` : edge,
           }}
         />
       })}
@@ -68,7 +73,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: railPosition(step, markOffsets[step % stepsPerHour]), opacity }}
+            style={{ left: markPosition(step), opacity }}
           >
             {step % stepsPerHour === 0 ? (
               <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
