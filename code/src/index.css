@@ -117,12 +117,7 @@
   aspect-ratio: 62.4553 / 206.919;
   transform: translate(-50%, -50%) rotate(-90deg);
   mask: url('/assets/d154f6140c9bfc0b.svg') center / contain no-repeat;
-  /* Fade the diagonal strokes behind the quarter-hour marks. */
-  background: linear-gradient(to right,
-    #4b433e calc(50% - 13px),
-    #eeeae6 calc(50% - 3px) calc(50% + 3px),
-    #4b433e calc(50% + 13px)
-  );
+  background: #4b433e;
 }
 
 @layer base {

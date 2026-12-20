@@ -10,7 +10,6 @@ const assetPathPrefix = '/assets'
 const assets = {
   line: `${assetPathPrefix}/6dda41be21ddaf5e.svg`,
   dot: `${assetPathPrefix}/bed653bb65fe2466.svg`,
-  unavailableDot: `${assetPathPrefix}/a2bc5ad88c8d00a5.svg`,
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
   left: `${assetPathPrefix}/011f6b1dcb843416.svg`,
   right: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
@@ -19,7 +18,7 @@ const assets = {
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
-    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', left: '›', right: '›' }
+    const fallback = { line: '│', dot: '·', separator: '–', left: '›', right: '›' }
     const color = kind === 'left' || kind === 'right' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
   }
@@ -73,10 +72,10 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
           }}
         />
       })}
-      {ticks.map(({ label, unavailable }, step) => (
+      {ticks.map(({ label, unavailable }, step) => unavailable && !label ? null : (
         <span
           key={step}
-          className={`absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2 ${unavailable ? 'brightness-70' : ''}`}
+          className="absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2"
           style={{ left: tickPosition(step), transition }}
         >
           {label ? (
@@ -84,7 +83,7 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
               {label}
             </span>
           ) : step % 2 === 0
-            ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={3} height={3} />
+            ? <Mark kind="dot" width={3} height={3} />
             : <Mark kind="line" width={1} height={8} />}
         </span>
       ))}
