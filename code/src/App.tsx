@@ -12,31 +12,35 @@ const assets = {
   dot: `${assetPathPrefix}/bed653bb65fe2466.svg`,
   unavailableDot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
-  left: `${assetPathPrefix}/fcedbcad2aefc8f6.svg`,
-  right: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
-  expand: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
+  chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
 }
 
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
-    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', left: '›', right: '›', expand: '›' }
-    const color = kind === 'expand' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
+    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', chevron: '›' }
+    const color = kind === 'dot' ? 'text-[#787570]/80' : kind === 'chevron' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
   }
-  return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
+  return <img alt="" draggable={false} className={`block shrink-0 ${kind === 'dot' ? 'opacity-80' : ''}`} src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
 // Size the rail for the widest hour at both ends, regardless of which marks
 // are visible. Moving the quarter lines toward the dot equalizes the gaps.
 const hourWidth = 42
 const dotWidth = 3
-const scaleInset = 16 + hourWidth / 2
+const scaleInset = 6 + hourWidth / 2
 const quarterOffset = (hourWidth - dotWidth) / 4
 const markOffsets = [0, quarterOffset, 0, -quarterOffset]
 
-function railPosition(step: number, offset: number) {
-  return `calc(${step / windowSteps * 100}% + ${offset}px)`
+function markPosition(step: number, origin = 0) {
+  const offset = markOffsets[step % stepsPerHour]
+  return `calc(${(step - origin) / windowSteps * 100}% + ${offset}px)`
+}
+
+function gapStartMark(step: number) {
+  // For a half-hour start, align the white edge to the tick before the dot.
+  return step % stepsPerHour === stepsPerHour / 2 ? step - 1 : step
 }
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
@@ -44,8 +48,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
   const edge = `${-scaleInset}px`
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: scaleInset }}>
-      {/* Equal padding keeps each white gap centered on its time midpoint.
-          The outer pill clips it only once it scrolls past the inset marks. */}
+      {/* Keep the fill aligned with the marks until the outer pill clips it. */}
       {Array.from({ length: gaps.length + 1 }, (_, index) => {
         const previous = gaps[index - 1]
         const next = gaps[index]
@@ -55,8 +58,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           data-before-gap={!!next}
           data-after-gap={!!previous}
           style={{
-            left: previous ? `max(${edge}, ${railPosition(previous.to - position, quarterOffset)})` : edge,
-            right: next ? `max(${edge}, 100% - ${railPosition(next.from - position, -quarterOffset)})` : edge,
+            left: previous ? `max(${edge}, ${markPosition(previous.to, position)})` : edge,
+            right: next ? `max(${edge}, 100% - ${markPosition(gapStartMark(next.from), position)})` : edge,
           }}
         />
       })}
@@ -65,11 +68,12 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           const offset = step - position
           const opacity = Math.min(1, offset + 1, windowSteps - offset + 1)
           if (opacity <= 0) return null
-          const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
+          // A slot can end exactly where the unavailable interval starts.
+          const unavailable = gaps.some(({ from, to }) => step > from && step < to)
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: railPosition(step, markOffsets[step % stepsPerHour]), opacity }}
+            style={{ left: markPosition(step), opacity }}
           >
             {step % stepsPerHour === 0 ? (
               <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
@@ -100,9 +104,9 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
       disabled={!visible}
       onClick={onClick}
-      className={`grid h-12 w-[39px] shrink-0 cursor-pointer place-items-center rounded-xl select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+      className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-[15px] pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
-      <Mark kind={direction} width={24} height={24} />
+      <Mark kind="chevron" width={24} height={24} />
     </button>
   )
 }
@@ -294,7 +298,7 @@ function TimePicker({ value, onChange }: PickerProps) {
           >
             {title}
             <span aria-hidden="true" className={`overflow-hidden transition-[width,opacity] ${open ? 'w-0 opacity-0' : 'w-6 opacity-100'}`}>
-              <Mark kind="expand" width={24} height={24} />
+              <Mark kind="chevron" width={24} height={24} />
             </span>
             <span aria-hidden="true" className={`ml-auto flex shrink-0 items-center transition-opacity duration-200 ${morning ? 'gap-[5px]' : 'gap-1'} ${open ? 'opacity-100' : 'opacity-0'}`}>
               <TimeBadge value={start} morning={morning} />
@@ -330,7 +334,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-full border-[1.5px] border-[#3333330a]" />

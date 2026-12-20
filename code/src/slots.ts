@@ -9,7 +9,7 @@ function quarterAt(hour: number, minute = 0) {
 
 const unavailable = [
   { from: quarterAt(10, 45), to: quarterAt(11, 15) },
-  { from: quarterAt(19), to: quarterAt(20, 15) },
+  { from: quarterAt(19, 30), to: quarterAt(20, 15) },
 ]
 
 // The ruler includes every quarter hour. The selection indexes only the
@@ -21,7 +21,7 @@ function makeTimeline() {
   return [
     { title: 'Morgens', firstHour: 8, end: quarterAt(13, 15), initialStep: 7 },
     { title: 'Nachmittags', firstHour: 13, end: quarterAt(17), initialStep: 0 },
-    { title: 'Abend', firstHour: 17, end: quarterAt(22, 15), initialStep: 0 },
+    { title: 'Abends', firstHour: 17, end: quarterAt(22, 15), initialStep: 0 },
   ].flatMap(({ title, firstHour, end, initialStep }) => {
     const offset = quarterAt(firstHour)
     const totalSteps = end - offset
