@@ -38,8 +38,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    const unavailable = visibleGaps.some(({ from, to }) => step >= from && step <= to)
-    return { label, center, unavailable }
+    return { label, center }
   })
   function centerAt(step: number) {
     const index = Math.floor(step)
@@ -49,33 +48,33 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
   const start = centerAt(position)
   const inset = (centerAt(position + windowSteps) - start) / windowSteps
   function tickPosition(step: number) {
-    const adjustment = ticks[step].center - start - (step - position) * inset
-    return `calc(${step / windowSteps * 100}% + ${adjustment}px)`
+    const offset = step - position
+    const adjustment = ticks[step].center - start - offset * inset
+    return `calc(${offset / windowSteps * 100}% + ${adjustment}px)`
   }
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 will-change-transform"
-      style={{ transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)` }}
-    >
-      {visibleGaps.map(({ from, to }) => (
-        <span
-          key={from}
-          className="unavailable-interval"
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {/* Only the fill breaks at unavailable times. The marks run continuously. */}
+      {Array.from({ length: visibleGaps.length + 1 }, (_, index) => {
+        const previous = visibleGaps[index - 1]
+        const next = visibleGaps[index]
+        return <span
+          key={index}
+          className={`time-scale-fill ${previous ? 'rounded-l-[2px]' : 'rounded-l-3xl'} ${next ? 'rounded-r-[2px]' : 'rounded-r-3xl'}`}
           style={{
-            left: tickPosition(from),
-            width: `calc(${tickPosition(to)} - ${tickPosition(from)})`,
+            left: previous ? tickPosition(previous.to) : 0,
+            right: next ? `calc(100% - ${tickPosition(next.from)})` : 0,
           }}
         />
-      ))}
-      {ticks.map(({ label, unavailable }, step) => unavailable && !label ? null : (
+      })}
+      {ticks.map(({ label }, step) => (
         <span
           key={step}
-          className="absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2"
+          className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
           style={{ left: tickPosition(step) }}
         >
           {label ? (
-            <span className="block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] text-[#333]">
+            <span className="block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] text-[#333] opacity-80">
               {label}
             </span>
           ) : step % 2 === 0
@@ -332,10 +331,9 @@ function TimePicker({ value, onChange }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-[#f8f5f2] opacity-80 select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_6px_-2px_#00000010,inset_0_8px_12px_-6px_#00000007]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>

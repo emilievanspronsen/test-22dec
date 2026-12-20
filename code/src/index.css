@@ -98,26 +98,12 @@
   transition-delay: 0ms, 70ms;
 }
 
-.unavailable-interval {
+.time-scale-fill {
   position: absolute;
   inset-block: 0;
-  container-type: inline-size;
-  overflow: hidden;
-  background: white;
-  mask: url('/assets/dbbb3cff37acaae4.svg') center repeat-x;
-}
-
-.unavailable-interval::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 70px;
-  height: 100cqw;
-  transform: translate(-50%, -50%) rotate(-90deg);
-  /* Repeat eight complete stripes from the SVG's center at the morning scale. */
-  mask: url('/assets/d154f6140c9bfc0b.svg#svgView(viewBox(0,75,62.4553,58.7053))') center / 70px 66px repeat-y;
-  background: #4b433e;
+  background: #f8f5f2;
+  opacity: 0.8;
+  box-shadow: inset 0 4px 6px -2px #00000010, inset 0 8px 12px -6px #00000007;
 }
 
 @layer base {
