@@ -31,7 +31,7 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
 // are visible. Moving the quarter lines toward the dot equalizes the gaps.
 const hourWidth = 42
 const dotWidth = 3
-const scaleInset = 16 + hourWidth / 2
+const scaleInset = 6 + hourWidth / 2
 const quarterOffset = (hourWidth - dotWidth) / 4
 const markOffsets = [0, quarterOffset, 0, -quarterOffset]
 
@@ -65,7 +65,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           const offset = step - position
           const opacity = Math.min(1, offset + 1, windowSteps - offset + 1)
           if (opacity <= 0) return null
-          const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
+          // A slot can end exactly where the unavailable interval starts.
+          const unavailable = gaps.some(({ from, to }) => step > from && step < to)
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
@@ -330,7 +331,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-full border-[1.5px] border-[#3333330a]" />
