@@ -1,0 +1,4 @@
+{
+  "installOn": ["code/package.json", "code/pnpm-lock.yaml"],
+  "restartOn": []
+}
