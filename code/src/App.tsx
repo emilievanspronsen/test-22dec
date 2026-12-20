@@ -12,16 +12,14 @@ const assets = {
   dot: `${assetPathPrefix}/bed653bb65fe2466.svg`,
   unavailableDot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
-  left: `${assetPathPrefix}/fcedbcad2aefc8f6.svg`,
-  right: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
-  expand: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
+  chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
 }
 
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
-    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', left: '›', right: '›', expand: '›' }
-    const color = kind === 'dot' ? 'text-[#787570]/80' : kind === 'expand' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
+    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', chevron: '›' }
+    const color = kind === 'dot' ? 'text-[#787570]/80' : kind === 'chevron' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
   }
   return <img alt="" draggable={false} className={`block shrink-0 ${kind === 'dot' ? 'opacity-80' : ''}`} src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
@@ -101,9 +99,9 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
       disabled={!visible}
       onClick={onClick}
-      className={`grid h-12 w-[39px] shrink-0 cursor-pointer place-items-center rounded-xl select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+      className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-[15px] pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
-      <Mark kind={direction} width={24} height={24} />
+      <Mark kind="chevron" width={24} height={24} />
     </button>
   )
 }
@@ -295,7 +293,7 @@ function TimePicker({ value, onChange }: PickerProps) {
           >
             {title}
             <span aria-hidden="true" className={`overflow-hidden transition-[width,opacity] ${open ? 'w-0 opacity-0' : 'w-6 opacity-100'}`}>
-              <Mark kind="expand" width={24} height={24} />
+              <Mark kind="chevron" width={24} height={24} />
             </span>
             <span aria-hidden="true" className={`ml-auto flex shrink-0 items-center transition-opacity duration-200 ${morning ? 'gap-[5px]' : 'gap-1'} ${open ? 'opacity-100' : 'opacity-0'}`}>
               <TimeBadge value={start} morning={morning} />
