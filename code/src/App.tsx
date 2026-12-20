@@ -36,7 +36,8 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    return { label, center, size }
+    const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
+    return { label, center, size, unavailable }
   })
   function centerAt(step: number) {
     const index = Math.floor(step)
@@ -60,27 +61,22 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
       }}
     >
       {gaps.map(({ from, to }) => {
-        // Keep the curves in the space between the blocked marks and the
-        // neighboring labels, even as the ruler changes width.
+        // Leave the hour labels clear as the hatched area moves with the scale.
         const before = Math.max(0, from - 1)
-        return <svg
+        return <span
           key={from}
-          className="absolute top-0 h-full"
-          viewBox="0 0 80 48"
-          preserveAspectRatio="none"
+          className="unavailable-interval"
           style={{
-            left: `calc(${tickPosition(before)} + ${ticks[before].size / 2 + 2}px)`,
-            width: `calc(${tickPosition(to)} - ${tickPosition(before)} - ${(ticks[before].size + ticks[to].size) / 2 + 4}px)`,
+            left: `calc(${tickPosition(before)} + ${ticks[before].size / 2 + 6}px)`,
+            width: `calc(${tickPosition(to)} - ${tickPosition(before)} - ${(ticks[before].size + ticks[to].size) / 2 + 12}px)`,
             transition,
           }}
-        >
-          <path d="M9 -1 Q-7 24 9 49 H71 Q87 24 71 -1 Z" fill="white" stroke="black" strokeWidth="0.85" vectorEffect="non-scaling-stroke" />
-        </svg>
+        />
       })}
-      {ticks.map(({ label }, step) => (
+      {ticks.map(({ label, unavailable }, step) => (
         <span
           key={step}
-          className="absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2"
+          className={`absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2 ${unavailable ? 'brightness-70' : ''}`}
           style={{ left: tickPosition(step), transition }}
         >
           {label ? (
@@ -88,7 +84,7 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
               {label}
             </span>
           ) : step % 2 === 0
-            ? <Mark kind={gaps.some(({ from, to }) => step >= from && step < to) ? 'unavailableDot' : 'dot'} width={3} height={3} />
+            ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={3} height={3} />
             : <Mark kind="line" width={1} height={8} />}
         </span>
       ))}

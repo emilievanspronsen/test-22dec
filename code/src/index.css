@@ -98,6 +98,33 @@
   transition-delay: 0ms, 70ms;
 }
 
+.unavailable-interval {
+  position: absolute;
+  inset-block: 0;
+  container-type: inline-size;
+  overflow: hidden;
+  background: white;
+  box-shadow: inset 1px 0 #5b534e26, inset -1px 0 #5b534e26;
+  mask: url('/assets/dbbb3cff37acaae4.svg') center repeat-x;
+}
+
+.unavailable-interval::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(70px, 50cqw + 30px);
+  aspect-ratio: 62.4553 / 206.919;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  mask: url('/assets/d154f6140c9bfc0b.svg') center / contain no-repeat;
+  /* Fade the diagonal strokes behind the quarter-hour marks. */
+  background: linear-gradient(to right,
+    #4b433e calc(50% - 13px),
+    #eeeae6 calc(50% - 3px) calc(50% + 3px),
+    #4b433e calc(50% + 13px)
+  );
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
