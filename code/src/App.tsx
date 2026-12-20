@@ -27,28 +27,31 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
+const scalePadding = 16
+
 function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps } = period
   const tick = Math.round(position)
   const visibleGaps = gaps.filter(({ from, to }) => tick < to && tick + windowSteps > from)
-  // Figma spaces the edges of the marks equally, not their centers. Account
-  // for the wider hour labels while keeping the selected endpoints at the rim.
+  // Inset the outer edges of the marks, not their centers, so an hour label
+  // gets the same breathing room as a quarter-hour tick.
   let width = 0
   const ticks = Array.from({ length: totalSteps + 1 }, (_, step) => {
     const label = step % stepsPerHour === 0 ? timeAt(step, firstHour) : null
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
-    const center = width + size / 2
+    const left = width
     width += size
     const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
-    return { label, center, unavailable }
+    return { label, left, center: left + size / 2, right: width, unavailable }
   })
-  function centerAt(step: number) {
+  function edgeAt(step: number, edge: 'left' | 'right') {
     const index = Math.floor(step)
-    const left = ticks[index].center
-    return left + (ticks[Math.ceil(step)].center - left) * (step - index)
+    const start = ticks[index][edge]
+    return start + (ticks[Math.ceil(step)][edge] - start) * (step - index)
   }
-  const start = centerAt(position)
-  const inset = (centerAt(position + windowSteps) - start) / windowSteps
+  const start = edgeAt(position, 'left') - scalePadding
+  const end = edgeAt(position + windowSteps, 'right') + scalePadding
+  const inset = (end - start) / windowSteps
   function tickPosition(step: number) {
     const offset = step - position
     const adjustment = ticks[step].center - start - offset * inset
@@ -60,6 +63,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
       {Array.from({ length: visibleGaps.length + 1 }, (_, index) => {
         const previous = visibleGaps[index - 1]
         const next = visibleGaps[index]
+        if (next && next.from <= position || previous && previous.to >= position + windowSteps) return null
         return <span
           key={index}
           className="time-scale-fill"
@@ -71,7 +75,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           }}
         />
       })}
-      {ticks.map(({ label, unavailable }, step) => (
+      {ticks.map(({ label, unavailable }, step) => step < tick || step > tick + windowSteps ? null : (
         <span
           key={step}
           className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
@@ -188,8 +192,8 @@ function TimePicker({ value, onChange }: PickerProps) {
       // Keep momentum on the stack when the new ruler slides away from the pointer.
       if (!wheel.current && !slider.contains(event.target as Node)) return
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      const width = slider.clientWidth
-      if (!delta || !width) return
+      const width = slider.clientWidth - 2 * scalePadding
+      if (!delta || width <= 0) return
       event.preventDefault()
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
       const cursor = advanceCursor(wheel.current?.cursor ?? { position: rulerPosition, selection }, pixels * windowSteps / width)
@@ -206,8 +210,8 @@ function TimePicker({ value, onChange }: PickerProps) {
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
     if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
-    const stepWidth = event.currentTarget.getBoundingClientRect().width / windowSteps
-    if (!stepWidth) return
+    const stepWidth = (event.currentTarget.getBoundingClientRect().width - 2 * scalePadding) / windowSteps
+    if (stepWidth <= 0) return
     event.preventDefault()
     cancelMotion()
     drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: rulerPosition, selection }, stepWidth }
