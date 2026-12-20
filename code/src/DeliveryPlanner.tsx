@@ -289,6 +289,8 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
   }, [])
   const selected = slot === null ? null : slotAt(slot)
   const isTimePicker = scenario === 2
+  const spinnerOnly = loading && scenario === 1
+  const spinner = <span className={`${spinnerOnly ? 'size-6' : 'size-4'} rounded-full border-2 border-[#c9c6c3] border-t-[#295813] motion-safe:animate-spin`} />
   const slotButton = (label: string, trailing?: ReactNode, className = '', radio = false) => <button type="button" className={`${panel} ${medium} flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-2xl px-[19px] text-left tracking-[-0.18px] hover:bg-[#fcfaf9] ${className}`} onClick={() => onConfirm(label)}>
     {radio && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
     <span className="flex-1">{label}</span>{trailing}
@@ -323,15 +325,17 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
       </div>
       <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
       <div key={day} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <header className={`px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
+        <header className={spinnerOnly ? 'sr-only' : `px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
           <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
             {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
           </h2>
           <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
         </header>
-        {loading ? <div aria-hidden="true" className="space-y-3 px-6">
+        {spinnerOnly ? <div aria-hidden="true" className="grid h-full place-items-center">
+          {spinner}
+        </div> : loading ? <div aria-hidden="true" className="space-y-3 px-6">
           <div className={`${medium} flex h-16 items-center justify-center gap-2 rounded-[20px] bg-[#f8f5f2] text-sm text-[#5b534e]`}>
-            <span className="size-4 rounded-full border-2 border-[#c9c6c3] border-t-[#295813] motion-safe:animate-spin" />
+            {spinner}
             Lade Lieferzeiten für {dateLabel}
           </div>
           <div className="h-16 rounded-[20px] bg-[#f8f5f2] motion-safe:animate-pulse" />
