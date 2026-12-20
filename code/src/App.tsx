@@ -56,6 +56,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
       style={{ transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)` }}
     >
       {gaps.map(({ from, to }) => {
+        const tick = Math.round(position)
+        if (tick >= to || tick + windowSteps <= from) return null
         // Leave the hour labels clear as the hatched area moves with the scale.
         const before = Math.max(0, from - 1)
         return <span
@@ -192,7 +194,7 @@ function TimePicker({ value, onChange }: PickerProps) {
       cancelMotion()
       const timer = window.setTimeout(() => {
         settle(cursor, cursorAtRuler(Math.round(cursor.position), cursor.selection))
-      }, cursor.stopDirection ? 250 : 150)
+      }, 150)
       wheel.current = { cursor, timer }
       show(cursor)
     }
@@ -237,8 +239,8 @@ function TimePicker({ value, onChange }: PickerProps) {
 
   function nudge(delta: number) {
     if (value === null || drag.current) return
-    const base = animation.current?.target ?? current
-    const next = advanceCursor({ position: Math.round(base.position), selection: base.selection }, delta)
+    const base = animation.current?.target.position ?? rulerPosition
+    const next = cursorAtRuler(Math.round(base) + delta, selection)
     settle(current, next)
   }
 
@@ -250,7 +252,7 @@ function TimePicker({ value, onChange }: PickerProps) {
       case 'ArrowRight':
       case 'ArrowUp': {
         const delta = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 1
-        if (!event.repeat || !active.gaps.length || (delta > 0 ? selection < active.last : selection > active.first)) nudge(delta)
+        nudge(delta)
         break
       }
       case 'Home':

@@ -41,7 +41,7 @@ export function clampPosition(position: number) {
   return Math.max(0, Math.min(lastPosition, position))
 }
 
-export type Cursor = { position: number; selection: number; stopDirection?: number }
+export type Cursor = { position: number; selection: number }
 
 const stops = periods.flatMap(({ starts, rulerOffset }) =>
   starts.map(step => rulerOffset + step)
@@ -54,29 +54,19 @@ export function cursorAt(selection: number): Cursor {
 
 // A visible quarter-hour determines both badges. Only a window overlapping
 // an unavailable interval needs to remember the previous selection.
-export function cursorAtRuler(position: number, lastAvailable: number): Cursor {
-  const selection = stops.indexOf(Math.round(position))
-  return { position, selection: selection === -1 ? lastAvailable : selection }
+export function cursorAtRuler(rawPosition: number, lastAvailable: number): Cursor {
+  const position = Math.max(0, Math.min(rulerEnd, rawPosition))
+  const tick = Math.round(position)
+  const next = stops.findIndex(stop => stop >= tick)
+  if (stops[next] === tick) return { position, selection: next }
+
+  // A large movement can pass valid starts before landing inside a gap.
+  // Keep the boundary we entered from, even when reversing within the gap.
+  return { position, selection: lastAvailable < next ? next - 1 : next }
 }
 
 export function advanceCursor(cursor: Cursor, delta: number): Cursor {
-  const direction = Math.sign(delta)
-  if (!direction || cursor.stopDirection === direction) return cursor
-  const position = Math.max(0, Math.min(rulerEnd, cursor.position + delta))
-  const tick = Math.round(position)
-  let selection = cursor.selection
-
-  // Hold the last valid badges through the gap, even if the user pauses or
-  // reverses inside it. Don't let momentum skip the first slot on the far side.
-  while (true) {
-    const next = selection + direction
-    if (next < 0 || next > lastPosition || (stops[next] - tick) * direction > 0) break
-    if (Math.abs(stops[next] - stops[selection]) > 1) {
-      return { ...cursorAt(next), stopDirection: direction }
-    }
-    selection = next
-  }
-  return cursorAtRuler(position, selection)
+  return cursorAtRuler(cursor.position + delta, cursor.selection)
 }
 
 export function timeAt(step: number, firstHour: number) {
