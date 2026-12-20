@@ -330,7 +330,7 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
           <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
         </header>
         {loading && !isTimePicker ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
-          {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f3f0ed]" />)}
+          {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
         </div> : loading ? <div aria-hidden="true" className="space-y-3 px-6">
           <div className={`${medium} flex h-16 items-center justify-center gap-2 rounded-[20px] bg-[#f8f5f2] text-sm text-[#5b534e]`}>
             <span className="size-4 rounded-full border-2 border-[#c9c6c3] border-t-[#295813] motion-safe:animate-spin" />
