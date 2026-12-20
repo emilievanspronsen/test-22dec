@@ -89,22 +89,16 @@ function Footer({ screen, onPage, scenario }: { screen: Screen; onPage: (screen:
 }
 
 function Welcome({ ended, back, onChoose }: { ended: boolean; back: () => void; onChoose: (scenario: number) => void }) {
-  if (!ended) return <main className="grid min-h-dvh place-items-center bg-[#f8f5f2] px-6 py-10 motion-safe:animate-[planner-dissolve_300ms_ease-out]">
-    <div className="flex w-full max-w-[328px] flex-col items-center gap-3">
-      <h1 tabIndex={-1} className="sr-only">Szenario wählen</h1>
-      <Art file="8109c38180dab36e.png" alt="Picnic" className="mb-6 w-[72%]" />
-      {[1, 2].map((scenario) => <button
-        type="button"
-        key={scenario}
-        onClick={() => onChoose(scenario)}
-        className={`${panel} ${semibold} group flex min-h-16 w-full cursor-pointer items-center justify-between rounded-[20px] px-5 text-left tracking-[-0.18px] shadow-[0_3px_16px_#33333309] transition hover:border-[#29581340] hover:shadow-[0_4px_20px_#33333312] active:scale-[0.985]`}
-      >
-        Szenario {scenario} ansehen
-        <span className="grid size-8 place-items-center rounded-full bg-[#edf3e7] transition-colors group-hover:bg-[#e1ecd8]">
-          <Art file="d25ac1a92d780f6f.svg" className="ml-0.5" fallback="›" />
-        </span>
-      </button>)}
-    </div>
+  if (!ended) return <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-[#333] px-12 pb-5">
+    <h1 tabIndex={-1} className="sr-only">Szenario wählen</h1>
+    {[1, 2].map((scenario) => <button
+      type="button"
+      key={scenario}
+      onClick={() => onChoose(scenario)}
+      className={`${medium} flex h-[41px] w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-[#f8f5f2] py-3 text-[14px] leading-[normal] tracking-[-0.09px] whitespace-nowrap text-[#333] focus-visible:outline-white`}
+    >
+      Szenario {scenario} ansehen
+    </button>)}
   </main>
 
   return <main lang="de" className="relative grid min-h-dvh place-items-center bg-[#333] px-10 pb-5 text-white motion-safe:animate-[planner-dissolve_300ms_ease-out]">
