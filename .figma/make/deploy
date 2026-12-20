@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pnpm --dir code run build
+[[ -d code/dist ]] || {
+  echo "Expected build output at code/dist" >&2
+  exit 1
+}
+figma make deploy --build-dir code/dist

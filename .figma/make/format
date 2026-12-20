@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep file arguments relative to the repository root.
+exec code/node_modules/.bin/oxfmt "$@"
