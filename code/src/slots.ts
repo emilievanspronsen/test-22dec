@@ -38,17 +38,16 @@ export function clampPosition(position: number) {
   return Math.max(0, Math.min(lastPosition, position))
 }
 
-export const gapDuration = 300
-export type Cursor = { position: number; pauseUntil?: number }
+export type Cursor = { position: number; jumped?: boolean }
 
 const jumps = periods.flatMap(({ starts, first }) =>
   starts.slice(1).flatMap((step, i) => step > starts[i] + 1 ? [first + i + 1] : [])
 )
 
-// Pause only the current gesture while the ruler glides over a gap. A fresh
-// swipe, click or keypress can move again immediately.
-export function advanceCursor(cursor: Cursor, delta: number, now: number): Cursor {
-  if (cursor.pauseUntil && now < cursor.pauseUntil) return cursor
+// Consume the rest of this gesture, including trackpad momentum, at the
+// first available window across a gap. Only a new gesture gets a new cursor.
+export function advanceCursor(cursor: Cursor, delta: number): Cursor {
+  if (cursor.jumped) return cursor
   const position = clampPosition(cursor.position + delta)
   const from = Math.round(cursor.position)
   const to = Math.round(position)
@@ -56,7 +55,7 @@ export function advanceCursor(cursor: Cursor, delta: number, now: number): Curso
     ? jumps.find(index => from < index && to >= index)
     : jumps.filter(index => from >= index && to < index).at(-1)
   if (jump === undefined) return { position }
-  return { position: delta > 0 ? jump : jump - 1, pauseUntil: now + gapDuration }
+  return { position: delta > 0 ? jump : jump - 1, jumped: true }
 }
 
 export function timeAt(step: number, firstHour: number) {
