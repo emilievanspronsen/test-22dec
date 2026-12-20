@@ -104,7 +104,6 @@
   container-type: inline-size;
   overflow: hidden;
   background: white;
-  box-shadow: inset 1px 0 #5b534e26, inset -1px 0 #5b534e26;
   mask: url('/assets/dbbb3cff37acaae4.svg') center repeat-x;
 }
 

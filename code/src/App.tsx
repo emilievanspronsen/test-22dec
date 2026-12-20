@@ -37,7 +37,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    const unavailable = visibleGaps.some(({ from, to }) => step >= from && step < to)
+    const unavailable = visibleGaps.some(({ from, to }) => step >= from && step <= to)
     return { label, center, unavailable }
   })
   function centerAt(step: number) {
@@ -74,7 +74,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           style={{ left: tickPosition(step) }}
         >
           {label ? (
-            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'} ${unavailable ? 'bg-white' : ''}`}>
+            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'}`}>
               {label}
             </span>
           ) : step % 2 === 0
@@ -334,7 +334,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                 className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_6px_-2px_#00000024,inset_0_8px_12px_-6px_#00000012]" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_6px_-2px_#00000016,inset_0_8px_12px_-6px_#0000000a]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
