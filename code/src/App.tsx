@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { DeliveryPlanner } from './DeliveryPlanner'
 import type { PickerProps } from './DeliveryPlanner'
+import { clampPosition, lastPosition, periods, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
 
-const stepsPerHour = 4
-const windowSteps = 2 * stepsPerHour
 const assetPathPrefix = '/assets'
 
 const assets = {
@@ -13,15 +12,6 @@ const assets = {
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
   left: `${assetPathPrefix}/fcedbcad2aefc8f6.svg`,
   right: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
-}
-
-function timeAt(step: number, firstHour: number) {
-  const minutes = firstHour * 60 + step * 15
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
-}
-
-function clamp(step: number, lastStart: number) {
-  return Math.max(0, Math.min(lastStart, step))
 }
 
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
@@ -62,118 +52,135 @@ function TimeScale({ position, firstHour, totalSteps, moving }: { position: numb
   )
 }
 
-function TimeBadge({ value, endpoint }: { value: string; endpoint: 'start' | 'end' }) {
-  const width = endpoint === 'start' ? 'w-[66px] min-[340px]:w-[76px]' : 'w-[68px] min-[340px]:w-[80px]'
+function TimeBadge({ value }: { value: string }) {
   return (
-    <span className={`${width} rounded-full bg-[#333] px-1 py-[7px] text-center whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] text-[16px] leading-[normal] font-medium tracking-[-0.18px]`}>
+    <span className="w-[54px] rounded-full bg-[#333] py-[7px] text-center text-sm leading-[normal] font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] min-[360px]:w-16 min-[360px]:text-base min-[400px]:w-[76px]">
       {value}
     </span>
   )
 }
 
-function Chevron({ direction, visible }: { direction: 'left' | 'right'; visible: boolean }) {
+function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right'; visible: boolean; onClick: () => void }) {
   return (
-    <span aria-hidden="true" className={`pointer-events-none size-6 shrink-0 select-none ${visible ? '' : 'invisible'} ${direction === 'left' ? 'rotate-180' : ''}`}>
+    <button
+      type="button"
+      aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
+      disabled={!visible}
+      onClick={onClick}
+      className={`grid h-12 w-[39px] shrink-0 cursor-pointer place-items-center rounded-xl select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+    >
       <Mark kind={direction} width={24} height={24} />
-    </span>
+    </button>
   )
 }
 
-function TimePicker({ title, firstHour, lastHour, initialStep, onChange }: PickerProps) {
-  const totalSteps = (lastHour - firstHour) * stepsPerHour
-  const lastStart = totalSteps - windowSteps
-  const [position, setPosition] = useState(initialStep)
-  const [dragging, setDragging] = useState(false)
-  const [wheeling, setWheeling] = useState(false)
-  const wheelTimer = useRef<number | undefined>(undefined)
-  const previousStep = useRef(initialStep)
-  const titleId = useId()
+function TimePicker({ value, onChange }: PickerProps) {
+  const id = useId()
+  const stack = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; x: number; start: number; stepWidth: number } | null>(null)
-  const selectedStep = Math.round(position)
-  const start = timeAt(selectedStep, firstHour)
-  const end = timeAt(selectedStep + windowSteps, firstHour)
+  const drag = useRef<{ id: number; x: number; position: number; stepWidth: number } | null>(null)
+  const wheel = useRef<{ position: number; timer: number } | null>(null)
+  const [preview, setPreview] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const active = value === null ? null : slotAt(value).period
+  const previous = useRef(value)
+
+  useLayoutEffect(() => {
+    ruler.current?.focus({ preventScroll: true })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      ruler.current?.closest('section')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [active])
 
   useEffect(() => {
-    if (previousStep.current === selectedStep) return
-    previousStep.current = selectedStep
-    onChange(selectedStep)
-    if (navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (previous.current !== null && previous.current !== value && navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       navigator.vibrate(7)
     }
-  }, [onChange, selectedStep])
+    previous.current = value
+  }, [value])
+
+  function finishWheel() {
+    window.clearTimeout(wheel.current?.timer)
+    wheel.current = null
+    setPreview(null)
+  }
+
+  useEffect(() => () => window.clearTimeout(wheel.current?.timer), [])
 
   useEffect(() => {
-    const element = ruler.current
-    if (!element) return
+    const element = stack.current
+    if (!element || value === null) return
     const onWheel = (event: WheelEvent) => {
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.shiftKey ? event.deltaY : 0
-      if (event.ctrlKey || !delta || drag.current) return
+      const slider = ruler.current
+      if (!slider || event.ctrlKey || drag.current) return
+      // Keep momentum on the stack when the new ruler slides away from the pointer.
+      if (!wheel.current && !slider.contains(event.target as Node)) return
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      const width = slider.clientWidth
+      if (!delta || !width) return
       event.preventDefault()
-      const width = element.clientWidth
-      if (!width) return
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
-      setWheeling(true)
-      setPosition((current) => clamp(current + pixels * windowSteps / width, lastStart))
-      window.clearTimeout(wheelTimer.current)
-      wheelTimer.current = window.setTimeout(() => {
-        setWheeling(false)
-        setPosition(Math.round)
-      }, 80)
+      const next = clampPosition((wheel.current?.position ?? value) + pixels * windowSteps / width)
+      window.clearTimeout(wheel.current?.timer)
+      wheel.current = { position: next, timer: window.setTimeout(finishWheel, 150) }
+      setPreview(next)
+      onChange(Math.round(next))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
-    return () => {
-      element.removeEventListener('wheel', onWheel)
-      window.clearTimeout(wheelTimer.current)
-    }
-  }, [lastStart])
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [value, onChange])
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || drag.current) return
+    if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
     const stepWidth = event.currentTarget.getBoundingClientRect().width / windowSteps
     if (!stepWidth) return
-    // Dragging is not keyboard focus; keep the focus ring for keyboard navigation.
     event.preventDefault()
-    window.clearTimeout(wheelTimer.current)
-    setWheeling(false)
-    drag.current = { id: event.pointerId, x: event.clientX, start: position, stepWidth }
-    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { id: event.pointerId, x: event.clientX, position: preview ?? value, stepWidth }
+    finishWheel()
+    // The stack stays mounted and interactive while the originating card collapses.
+    stack.current?.setPointerCapture(event.pointerId)
     setDragging(true)
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
-    const active = drag.current
-    if (active?.id !== event.pointerId) return
-    setPosition(clamp(active.start + (active.x - event.clientX) / active.stepWidth, lastStart))
+    const gesture = drag.current
+    if (gesture?.id !== event.pointerId) return
+    gesture.position = clampPosition(gesture.position + (gesture.x - event.clientX) / gesture.stepWidth)
+    gesture.x = event.clientX
+    setPreview(gesture.position)
+    onChange(Math.round(gesture.position))
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
-    const active = drag.current
-    if (active?.id !== event.pointerId) return
+    if (drag.current?.id !== event.pointerId) return
+    if (event.type === 'pointerup') moveDrag(event)
     drag.current = null
     setDragging(false)
-    if (event.type === 'pointerup') {
-      setPosition(Math.round(clamp(active.start + (active.x - event.clientX) / active.stepWidth, lastStart)))
-    } else {
-      setPosition(Math.round)
-    }
+    setPreview(null)
+  }
+
+  function select(position: number) {
+    if (drag.current) return
+    finishWheel()
+    onChange(clampPosition(position))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!active || value === null) return
     switch (event.key) {
       case 'ArrowLeft':
       case 'ArrowDown':
       case 'ArrowRight':
       case 'ArrowUp': {
         const delta = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 1
-        setPosition((current) => clamp(Math.round(current) + delta, lastStart))
+        select(value + delta)
         break
       }
       case 'Home':
-        setPosition(0)
+        select(active.first)
         break
       case 'End':
-        setPosition(lastStart)
+        select(active.last)
         break
       default:
         return
@@ -181,42 +188,78 @@ function TimePicker({ title, firstHour, lastHour, initialStep, onChange }: Picke
     event.preventDefault()
   }
 
-  return (
-      <section aria-labelledby={titleId} className="flex w-full flex-col gap-8 rounded-[20px] border border-[#33333314] bg-white pt-5 pb-8 shadow-[0_4px_16px_#33333314]">
-        <header className="flex h-[25px] items-center justify-between gap-3 px-4 [font-family:'Inter:Semi_Bold',sans-serif] text-[16px] font-semibold tracking-[-0.18px] min-[340px]:px-6">
-          <h3 id={titleId}>{title}</h3>
-          <div className="flex shrink-0 items-center gap-[5px]">
-            <TimeBadge value={start} endpoint="start" />
-            <Mark kind="separator" width={7} height={2} />
-            <TimeBadge value={end} endpoint="end" />
-          </div>
-        </header>
-        <div className="flex items-center gap-2 px-[7px]">
-          <Chevron direction="left" visible={selectedStep > 0} />
-          <div
-            ref={ruler}
-            role="slider"
-            tabIndex={0}
-            aria-label={`${title}: Zeitfenster von zwei Stunden wählen`}
-            aria-valuemin={0}
-            aria-valuemax={lastStart}
-            aria-valuenow={selectedStep}
-            aria-valuetext={`${start}–${end}`}
-            onKeyDown={onKeyDown}
-            onPointerDown={beginDrag}
-            onPointerMove={moveDrag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onLostPointerCapture={endDrag}
-            className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-[#f8f5f2]/80 select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+  return <div
+    ref={stack}
+    className="space-y-3 px-4 pb-4 [overflow-anchor:none] motion-safe:animate-[planner-dissolve_140ms_ease-out] min-[360px]:px-6"
+    onPointerMove={moveDrag}
+    onPointerUp={endDrag}
+    onPointerCancel={endDrag}
+    onLostPointerCapture={endDrag}
+  >
+    {periods.map((period) => {
+      const { title, first, last, firstHour, totalSteps } = period
+      const open = active === period
+      const position = Math.max(first, Math.min(last, preview ?? value ?? first))
+      const { start, end } = slotAt(position)
+      const panelId = `${id}-${title}`
+      return <section key={title} data-open={open} className="time-card rounded-[20px] border border-[#33333314] bg-white">
+        <h3>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-disabled={open}
+            tabIndex={open ? -1 : 0}
+            onClick={() => { if (!open) select(period.initial) }}
+            className={`flex h-[62px] w-full items-center rounded-[20px] px-4 tracking-[-0.18px] min-[400px]:px-[23px] ${open ? "[font-family:'Inter:Semi_Bold',sans-serif] font-semibold" : "cursor-pointer [font-family:'Inter:Medium',sans-serif] font-medium hover:bg-[#fcfaf9]"}`}
           >
-            <TimeScale position={position} firstHour={firstHour} totalSteps={totalSteps} moving={dragging || wheeling} />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
+            {title}
+            <span aria-hidden="true" className={`overflow-hidden transition-[width,opacity] ${open ? 'w-0 opacity-0' : 'w-6 opacity-100'}`}>
+              <Mark kind="right" width={24} height={24} />
+            </span>
+            <span aria-hidden="true" className={`ml-auto flex shrink-0 items-center gap-1 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>
+              <TimeBadge value={start} />
+              <Mark kind="separator" width={7} height={2} />
+              <TimeBadge value={end} />
+            </span>
+          </button>
+        </h3>
+        <div
+          id={panelId}
+          className="time-card-body"
+          inert={!open}
+          onTransitionEnd={(event) => {
+            if (open && event.propertyName === 'grid-template-rows') {
+              event.currentTarget.closest('section')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            }
+          }}
+        >
+          <div className="overflow-hidden">
+            <div className="flex items-center pt-4 pb-8">
+              <Chevron direction="left" visible={position > 0} onClick={() => select(Math.round(position) - 1)} />
+              <div
+                ref={open ? ruler : undefined}
+                role="slider"
+                tabIndex={open ? 0 : -1}
+                aria-label={`${title}: Zeitfenster von zwei Stunden wählen`}
+                aria-valuemin={0}
+                aria-valuemax={lastPosition}
+                aria-valuenow={Math.round(position)}
+                aria-valuetext={`${start}–${end}`}
+                onKeyDown={onKeyDown}
+                onPointerDown={beginDrag}
+                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-[#f8f5f2]/80 select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              >
+                <TimeScale position={position - first} firstHour={firstHour} totalSteps={totalSteps} moving={dragging || preview !== null} />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
+              </div>
+              <Chevron direction="right" visible={position < lastPosition} onClick={() => select(Math.round(position) + 1)} />
+            </div>
           </div>
-          <Chevron direction="right" visible={selectedStep < lastStart} />
         </div>
       </section>
-  )
+    })}
+  </div>
 }
 
 export default function App() {
