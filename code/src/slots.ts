@@ -61,17 +61,18 @@ export function cursorAt(selection: number): Cursor {
   return { position: stops[selection], selection }
 }
 
-// A visible quarter-hour determines both badges. Only a window overlapping
-// an unavailable interval needs to remember the previous selection.
+// The ruler stays continuous, but only available windows can be confirmed.
 export function cursorAtRuler(rawPosition: number, lastAvailable: number): Cursor {
   const position = Math.max(0, Math.min(rulerEnd, rawPosition))
   const tick = Math.round(position)
   const next = stops.findIndex(stop => stop >= tick)
   if (stops[next] === tick) return { position, selection: next }
 
-  // A large movement can pass valid starts before landing inside a gap.
-  // Keep the boundary we entered from, even when reversing within the gap.
-  return { position, selection: lastAvailable < next ? next - 1 : next }
+  // The two valid starts are equally far away when the gap is centered.
+  // At that exact point keep the current side, including when snapping.
+  const midpoint = (stops[next - 1] + stops[next]) / 2
+  const before = position < midpoint || (position === midpoint && lastAvailable < next)
+  return { position, selection: before ? next - 1 : next }
 }
 
 export function advanceCursor(cursor: Cursor, delta: number): Cursor {

@@ -35,29 +35,28 @@ const scaleInset = 16 + hourWidth / 2
 const quarterOffset = (hourWidth - dotWidth) / 4
 const markOffsets = [0, quarterOffset, 0, -quarterOffset]
 
-function markPosition(step: number, origin = 0) {
-  return `calc(${(step - origin) / windowSteps * 100}% + ${markOffsets[step % stepsPerHour]}px)`
+function railPosition(step: number, offset: number) {
+  return `calc(${step / windowSteps * 100}% + ${offset}px)`
 }
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps } = period
-  const tick = Math.round(position)
-  const visibleGaps = gaps.filter(({ from, to }) => tick < to && tick + windowSteps > from)
+  const edge = `${-scaleInset}px`
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: scaleInset }}>
-      {/* Only the fill breaks at unavailable times. The marks run continuously. */}
-      {Array.from({ length: visibleGaps.length + 1 }, (_, index) => {
-        const previous = visibleGaps[index - 1]
-        const next = visibleGaps[index]
-        if (next && next.from <= position || previous && previous.to >= position + windowSteps) return null
+      {/* Equal padding keeps each white gap centered on its time midpoint.
+          The outer pill clips it only once it scrolls past the inset marks. */}
+      {Array.from({ length: gaps.length + 1 }, (_, index) => {
+        const previous = gaps[index - 1]
+        const next = gaps[index]
         return <span
           key={index}
           className="time-scale-fill"
           data-before-gap={!!next}
           data-after-gap={!!previous}
           style={{
-            left: previous ? markPosition(previous.to, position) : -scaleInset,
-            right: next ? `calc(100% - ${markPosition(next.from, position)})` : -scaleInset,
+            left: previous ? `max(${edge}, ${railPosition(previous.to - position, quarterOffset)})` : edge,
+            right: next ? `max(${edge}, 100% - ${railPosition(next.from - position, -quarterOffset)})` : edge,
           }}
         />
       })}
@@ -70,7 +69,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: markPosition(step), opacity }}
+            style={{ left: railPosition(step, markOffsets[step % stepsPerHour]), opacity }}
           >
             {step % stepsPerHour === 0 ? (
               <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
@@ -331,7 +330,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-full border-[1.5px] border-[#3333330a]" />
