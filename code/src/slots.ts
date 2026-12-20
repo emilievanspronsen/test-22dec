@@ -52,6 +52,13 @@ export function cursorAt(selection: number): Cursor {
   return { position: stops[selection], selection }
 }
 
+// A visible quarter-hour determines both badges. Only a window overlapping
+// an unavailable interval needs to remember the previous selection.
+export function cursorAtRuler(position: number, lastAvailable: number): Cursor {
+  const selection = stops.indexOf(Math.round(position))
+  return { position, selection: selection === -1 ? lastAvailable : selection }
+}
+
 export function advanceCursor(cursor: Cursor, delta: number): Cursor {
   const direction = Math.sign(delta)
   if (!direction || cursor.stopDirection === direction) return cursor
@@ -69,7 +76,7 @@ export function advanceCursor(cursor: Cursor, delta: number): Cursor {
     }
     selection = next
   }
-  return { position, selection }
+  return cursorAtRuler(position, selection)
 }
 
 export function timeAt(step: number, firstHour: number) {

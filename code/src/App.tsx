@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { DeliveryPlanner } from './DeliveryPlanner'
 import type { PickerProps } from './DeliveryPlanner'
-import { advanceCursor, cursorAt, periods, rulerEnd, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
+import { advanceCursor, cursorAt, cursorAtRuler, periods, rulerEnd, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
 import type { Cursor, Period } from './slots'
 
 const assetPathPrefix = '/assets'
@@ -25,7 +25,7 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
-function TimeScale({ position, period, moving }: { position: number; period: Period; moving: boolean }) {
+function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps } = period
   // Figma spaces the edges of the marks equally, not their centers. Account
   // for the wider hour labels while keeping the selected endpoints at the rim.
@@ -49,15 +49,11 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
     const adjustment = gaps.length ? ticks[step].center - start - (step - position) * inset : 0
     return `calc(${step / windowSteps * 100}% + ${adjustment}px)`
   }
-  const transition = moving ? 'none' : 'left 150ms ease-out, width 150ms ease-out'
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 will-change-transform"
-      style={{
-        transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)`,
-        transition: moving ? 'none' : 'transform 150ms ease-out',
-      }}
+      style={{ transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)` }}
     >
       {gaps.map(({ from, to }) => {
         // Leave the hour labels clear as the hatched area moves with the scale.
@@ -68,7 +64,6 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
           style={{
             left: `calc(${tickPosition(before)} + ${ticks[before].size / 2 + 6}px)`,
             width: `calc(${tickPosition(to)} - ${tickPosition(before)} - ${(ticks[before].size + ticks[to].size) / 2 + 12}px)`,
-            transition,
           }}
         />
       })}
@@ -76,7 +71,7 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
         <span
           key={step}
           className="absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2"
-          style={{ left: tickPosition(step), transition }}
+          style={{ left: tickPosition(step) }}
         >
           {label ? (
             <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'}`}>
@@ -119,10 +114,12 @@ function TimePicker({ value, onChange }: PickerProps) {
   const ruler = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; cursor: Cursor; stepWidth: number } | null>(null)
   const wheel = useRef<{ cursor: Cursor; timer: number } | null>(null)
-  const [preview, setPreview] = useState<number | null>(null)
-  const [motion, setMotion] = useState<'drag' | 'wheel' | null>(null)
-  const rulerPosition = preview ?? cursorAt(value ?? 0).position
-  const active = value === null ? null : slotAt(value).period
+  const animation = useRef<{ frame: number; target: Cursor } | null>(null)
+  const [preview, setPreview] = useState<Cursor | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const current = preview ?? cursorAt(value ?? 0)
+  const { position: rulerPosition, selection } = current
+  const active = value === null ? null : slotAt(selection).period
   const previous = useRef(value)
 
   useLayoutEffect(() => {
@@ -139,14 +136,44 @@ function TimePicker({ value, onChange }: PickerProps) {
     previous.current = value
   }, [value])
 
-  function finishWheel() {
+  const show = useCallback((cursor: Cursor) => {
+    setPreview(cursor)
+    onChange(cursor.selection)
+  }, [onChange])
+
+  const cancelMotion = useCallback(() => {
+    if (animation.current) cancelAnimationFrame(animation.current.frame)
+    animation.current = null
     window.clearTimeout(wheel.current?.timer)
     wheel.current = null
-    setMotion(null)
-    setPreview(position => position === null ? null : Math.round(position))
-  }
+  }, [])
 
-  useEffect(() => () => window.clearTimeout(wheel.current?.timer), [])
+  useEffect(() => cancelMotion, [cancelMotion])
+
+  // Animate the same cursor for the ruler, badges and confirmation, rather
+  // than letting a CSS transition trail behind the selected time.
+  const settle = useCallback((from: Cursor, target: Cursor) => {
+    cancelMotion()
+    const distance = target.position - from.position
+    if (!distance || slotAt(from.selection).period !== slotAt(target.selection).period ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show(target)
+      return
+    }
+    const start = performance.now()
+    function move(now: number) {
+      const progress = Math.min(1, Math.max(0, (now - start) / 150))
+      if (progress === 1) {
+        animation.current = null
+        show(target)
+        return
+      }
+      const position = from.position + distance * (1 - (1 - progress) ** 2)
+      show(cursorAtRuler(position, from.selection))
+      animation.current = { frame: requestAnimationFrame(move), target }
+    }
+    animation.current = { frame: requestAnimationFrame(move), target }
+  }, [cancelMotion, show])
 
   useEffect(() => {
     const element = stack.current
@@ -161,27 +188,28 @@ function TimePicker({ value, onChange }: PickerProps) {
       if (!delta || !width) return
       event.preventDefault()
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
-      const cursor = advanceCursor(wheel.current?.cursor ?? { position: rulerPosition, selection: value }, pixels * windowSteps / width)
-      window.clearTimeout(wheel.current?.timer)
-      wheel.current = { cursor, timer: window.setTimeout(finishWheel, cursor.stopDirection ? 250 : 150) }
-      setMotion('wheel')
-      setPreview(cursor.position)
-      onChange(cursor.selection)
+      const cursor = advanceCursor(wheel.current?.cursor ?? { position: rulerPosition, selection }, pixels * windowSteps / width)
+      cancelMotion()
+      const timer = window.setTimeout(() => {
+        settle(cursor, cursorAtRuler(Math.round(cursor.position), cursor.selection))
+      }, cursor.stopDirection ? 250 : 150)
+      wheel.current = { cursor, timer }
+      show(cursor)
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
-  }, [value, rulerPosition, onChange])
+  }, [value, rulerPosition, selection, cancelMotion, settle, show])
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
     if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
     const stepWidth = event.currentTarget.getBoundingClientRect().width / windowSteps
     if (!stepWidth) return
     event.preventDefault()
-    drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: rulerPosition, selection: value }, stepWidth }
-    finishWheel()
+    cancelMotion()
+    drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: rulerPosition, selection }, stepWidth }
     // The stack stays mounted and interactive while the originating card collapses.
     stack.current?.setPointerCapture(event.pointerId)
-    setMotion('drag')
+    setDragging(true)
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
@@ -189,8 +217,7 @@ function TimePicker({ value, onChange }: PickerProps) {
     if (gesture?.id !== event.pointerId) return
     gesture.cursor = advanceCursor(gesture.cursor, (gesture.x - event.clientX) / gesture.stepWidth)
     gesture.x = event.clientX
-    setPreview(gesture.cursor.position)
-    onChange(gesture.cursor.selection)
+    show(gesture.cursor)
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
@@ -198,20 +225,21 @@ function TimePicker({ value, onChange }: PickerProps) {
     if (gesture?.id !== event.pointerId) return
     if (event.type === 'pointerup') moveDrag(event)
     drag.current = null
-    setMotion(null)
-    setPreview(Math.round(gesture.cursor.position))
+    setDragging(false)
+    settle(gesture.cursor, cursorAtRuler(Math.round(gesture.cursor.position), gesture.cursor.selection))
   }
 
   function select(cursor: Cursor) {
     if (drag.current) return
-    finishWheel()
-    setPreview(cursor.position)
-    onChange(cursor.selection)
+    cancelMotion()
+    show(cursor)
   }
 
   function nudge(delta: number) {
-    if (value === null) return
-    select(advanceCursor({ position: Math.round(rulerPosition), selection: value }, delta))
+    if (value === null || drag.current) return
+    const base = animation.current?.target ?? current
+    const next = advanceCursor({ position: Math.round(base.position), selection: base.selection }, delta)
+    settle(current, next)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -222,7 +250,7 @@ function TimePicker({ value, onChange }: PickerProps) {
       case 'ArrowRight':
       case 'ArrowUp': {
         const delta = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 1
-        if (!event.repeat || !active.gaps.length || (delta > 0 ? value < active.last : value > active.first)) nudge(delta)
+        if (!event.repeat || !active.gaps.length || (delta > 0 ? selection < active.last : selection > active.first)) nudge(delta)
         break
       }
       case 'Home':
@@ -248,8 +276,7 @@ function TimePicker({ value, onChange }: PickerProps) {
     {periods.map((period) => {
       const { title, first, last, gaps, rulerOffset, totalSteps } = period
       const open = active === period
-      const selection = Math.max(first, Math.min(last, value ?? first))
-      const { start, end, step } = slotAt(selection)
+      const { start, end, step } = slotAt(Math.max(first, Math.min(last, selection)))
       const position = open ? Math.max(0, Math.min(totalSteps - windowSteps, rulerPosition - rulerOffset)) : step
       const browsingGap = open && Math.round(position) !== step
       const morning = period === periods[0]
@@ -304,10 +331,10 @@ function TimePicker({ value, onChange }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${motion === 'drag' ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
-                <TimeScale position={position} period={period} moving={motion !== null} />
+                <TimeScale position={position} period={period} />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
