@@ -333,8 +333,8 @@ function TimePicker({ value, onChange }: PickerProps) {
                 onPointerDown={beginDrag}
                 className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
                 <TimeScale position={position} period={period} />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_6px_-2px_#00000024,inset_0_8px_12px_-6px_#00000012]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
