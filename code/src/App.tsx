@@ -10,6 +10,7 @@ const assetPathPrefix = '/assets'
 const assets = {
   line: `${assetPathPrefix}/6dda41be21ddaf5e.svg`,
   dot: `${assetPathPrefix}/bed653bb65fe2466.svg`,
+  unavailableDot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
   left: `${assetPathPrefix}/fcedbcad2aefc8f6.svg`,
   right: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
@@ -19,8 +20,8 @@ const assets = {
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
-    const fallback = { line: '│', dot: '·', separator: '–', left: '›', right: '›', expand: '›' }
-    const color = kind === 'expand' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
+    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', left: '›', right: '›', expand: '›' }
+    const color = kind === 'expand' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
   }
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
@@ -38,7 +39,8 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    return { label, center }
+    const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
+    return { label, center, unavailable }
   })
   function centerAt(step: number) {
     const index = Math.floor(step)
@@ -60,25 +62,27 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
         const next = visibleGaps[index]
         return <span
           key={index}
-          className={`time-scale-fill ${previous ? 'rounded-l-[2px]' : 'rounded-l-3xl'} ${next ? 'rounded-r-[2px]' : 'rounded-r-3xl'}`}
+          className="time-scale-fill"
+          data-before-gap={!!next}
+          data-after-gap={!!previous}
           style={{
             left: previous ? tickPosition(previous.to) : 0,
             right: next ? `calc(100% - ${tickPosition(next.from)})` : 0,
           }}
         />
       })}
-      {ticks.map(({ label }, step) => (
+      {ticks.map(({ label, unavailable }, step) => (
         <span
           key={step}
           className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
           style={{ left: tickPosition(step) }}
         >
           {label ? (
-            <span className="block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] text-[#333] opacity-80">
+            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
               {label}
             </span>
           ) : step % 2 === 0
-            ? <Mark kind="dot" width={3} height={3} />
+            ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={3} height={3} />
             : <Mark kind="line" width={1} height={8} />}
         </span>
       ))}
