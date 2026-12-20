@@ -275,14 +275,14 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isTimePicker = scenario === 2
-  const [loading, setLoading] = useState(!isTimePicker)
+  const [loading, setLoading] = useState(true)
   const dateLabel = days[day].replace('|', ', ')
   useEffect(() => {
     if (!loading) return
     // Simulate availability loading, restarting if another date is picked.
-    const timer = window.setTimeout(() => setLoading(false), isTimePicker ? 400 : 900)
+    const timer = window.setTimeout(() => setLoading(false), 900)
     return () => window.clearTimeout(timer)
-  }, [loading, day, isTimePicker])
+  }, [loading, day])
   useEffect(() => {
     const sheet = dialog.current
     sheet?.showModal()
@@ -329,15 +329,8 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
           </h2>
           <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
         </header>
-        {loading && !isTimePicker ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
+        {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
           {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
-        </div> : loading ? <div aria-hidden="true" className="space-y-3 px-6">
-          <div className={`${medium} flex h-16 items-center justify-center gap-2 rounded-[20px] bg-[#f8f5f2] text-sm text-[#5b534e]`}>
-            <span className="size-4 rounded-full border-2 border-[#c9c6c3] border-t-[#295813] motion-safe:animate-spin" />
-            Lade Lieferzeiten für {dateLabel}
-          </div>
-          <div className="h-16 rounded-[20px] bg-[#f8f5f2] motion-safe:animate-pulse" />
-          <div className="h-16 rounded-[20px] bg-[#f8f5f2] motion-safe:animate-pulse" />
         </div> : isTimePicker ? <Picker value={slot} onChange={onSlot} /> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
           <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
             <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
