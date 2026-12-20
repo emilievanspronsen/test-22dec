@@ -27,38 +27,24 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
-const scalePadding = 16
+// Size the rail for the widest hour at both ends, regardless of which marks
+// are visible. Moving the quarter lines toward the dot equalizes the gaps.
+const hourWidth = 42
+const dotWidth = 3
+const scaleInset = 16 + hourWidth / 2
+const quarterOffset = (hourWidth - dotWidth) / 4
+const markOffsets = [0, quarterOffset, 0, -quarterOffset]
+
+function markPosition(step: number, origin = 0) {
+  return `calc(${(step - origin) / windowSteps * 100}% + ${markOffsets[step % stepsPerHour]}px)`
+}
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps } = period
   const tick = Math.round(position)
   const visibleGaps = gaps.filter(({ from, to }) => tick < to && tick + windowSteps > from)
-  // Inset the outer edges of the marks, not their centers, so an hour label
-  // gets the same breathing room as a quarter-hour tick.
-  let width = 0
-  const ticks = Array.from({ length: totalSteps + 1 }, (_, step) => {
-    const label = step % stepsPerHour === 0 ? timeAt(step, firstHour) : null
-    const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
-    const left = width
-    width += size
-    const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
-    return { label, left, center: left + size / 2, right: width, unavailable }
-  })
-  function edgeAt(step: number, edge: 'left' | 'right') {
-    const index = Math.floor(step)
-    const start = ticks[index][edge]
-    return start + (ticks[Math.ceil(step)][edge] - start) * (step - index)
-  }
-  const start = edgeAt(position, 'left') - scalePadding
-  const end = edgeAt(position + windowSteps, 'right') + scalePadding
-  const inset = (end - start) / windowSteps
-  function tickPosition(step: number) {
-    const offset = step - position
-    const adjustment = ticks[step].center - start - offset * inset
-    return `calc(${offset / windowSteps * 100}% + ${adjustment}px)`
-  }
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: scaleInset }}>
       {/* Only the fill breaks at unavailable times. The marks run continuously. */}
       {Array.from({ length: visibleGaps.length + 1 }, (_, index) => {
         const previous = visibleGaps[index - 1]
@@ -70,26 +56,32 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           data-before-gap={!!next}
           data-after-gap={!!previous}
           style={{
-            left: previous ? tickPosition(previous.to) : 0,
-            right: next ? `calc(100% - ${tickPosition(next.from)})` : 0,
+            left: previous ? markPosition(previous.to, position) : -scaleInset,
+            right: next ? `calc(100% - ${markPosition(next.from, position)})` : -scaleInset,
           }}
         />
       })}
-      {ticks.map(({ label, unavailable }, step) => step < tick || step > tick + windowSteps ? null : (
-        <span
-          key={step}
-          className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-          style={{ left: tickPosition(step) }}
-        >
-          {label ? (
-            <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
-              {label}
-            </span>
-          ) : step % 2 === 0
-            ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={3} height={3} />
-            : <Mark kind="line" width={1} height={8} />}
-        </span>
-      ))}
+      <div className="absolute inset-0" style={{ transform: `translateX(${-position / windowSteps * 100}%)` }}>
+        {Array.from({ length: totalSteps + 1 }, (_, step) => {
+          const offset = step - position
+          const opacity = Math.min(1, offset + 1, windowSteps - offset + 1)
+          if (opacity <= 0) return null
+          const unavailable = gaps.some(({ from, to }) => step >= from && step < to)
+          return <span
+            key={step}
+            className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
+            style={{ left: markPosition(step), opacity }}
+          >
+            {step % stepsPerHour === 0 ? (
+              <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
+                {timeAt(step, firstHour)}
+              </span>
+            ) : step % 2 === 0
+              ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={dotWidth} height={dotWidth} />
+              : <Mark kind="line" width={1} height={8} />}
+          </span>
+        })}
+      </div>
     </div>
   )
 }
@@ -192,7 +184,7 @@ function TimePicker({ value, onChange }: PickerProps) {
       // Keep momentum on the stack when the new ruler slides away from the pointer.
       if (!wheel.current && !slider.contains(event.target as Node)) return
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      const width = slider.clientWidth - 2 * scalePadding
+      const width = slider.clientWidth - 2 * scaleInset
       if (!delta || width <= 0) return
       event.preventDefault()
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
@@ -210,7 +202,7 @@ function TimePicker({ value, onChange }: PickerProps) {
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
     if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
-    const stepWidth = (event.currentTarget.getBoundingClientRect().width - 2 * scalePadding) / windowSteps
+    const stepWidth = (event.currentTarget.getBoundingClientRect().width - 2 * scaleInset) / windowSteps
     if (stepWidth <= 0) return
     event.preventDefault()
     cancelMotion()
@@ -342,6 +334,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                 className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-full border-[1.5px] border-[#3333330a]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
