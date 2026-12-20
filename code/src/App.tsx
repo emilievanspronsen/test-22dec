@@ -21,10 +21,10 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   const [failed, setFailed] = useState(false)
   if (failed) {
     const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', left: '›', right: '›', expand: '›' }
-    const color = kind === 'expand' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
+    const color = kind === 'dot' ? 'text-[#787570]/80' : kind === 'expand' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
   }
-  return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
+  return <img alt="" draggable={false} className={`block shrink-0 ${kind === 'dot' ? 'opacity-80' : ''}`} src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
 // Size the rail for the widest hour at both ends, regardless of which marks
