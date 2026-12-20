@@ -288,6 +288,7 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
     return () => sheet?.close()
   }, [])
   const selected = slot === null ? null : slotAt(slot)
+  const isTimePicker = scenario === 2
   const slotButton = (label: string, trailing?: ReactNode, className = '', radio = false) => <button type="button" className={`${panel} ${medium} flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-2xl px-[19px] text-left tracking-[-0.18px] hover:bg-[#fcfaf9] ${className}`} onClick={() => onConfirm(label)}>
     {radio && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
     <span className="flex-1">{label}</span>{trailing}
@@ -301,10 +302,10 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
     className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] backdrop:bg-black/35"
   >
     <div className="flex h-full flex-col">
-      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className="flex h-11 w-full shrink-0 cursor-pointer items-start justify-center pt-2"><span className="h-1 w-12 rounded-full bg-[#c9c6c3]" /></button>
-      <div aria-label="Liefertag" role="group" className="flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 ${isTimePicker ? 'h-9' : 'h-11'}`}><span className="h-1 w-12 rounded-full bg-[#c9c6c3]" /></button>
+      <div aria-label="Liefertag" role="group" className={`flex shrink-0 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] ${isTimePicker ? '' : 'pb-1'}`}>
         {days.map((label, index) => {
-          if (scenario === 2 && index === 0) return null
+          if (isTimePicker && index === 0) return null
           const [weekday, date] = label.split('|')
           return <button type="button" aria-pressed={day === index} key={label} onClick={(event) => {
             if (index === day) return
@@ -317,12 +318,16 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
           </button>
         })}
       </div>
-      <div className="mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]"><Art file="a5d2ad5a0c8be2d9.svg" className="mx-auto max-w-none" /></div>
+      <div className={isTimePicker ? 'mx-auto mt-6 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
+        <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
+      </div>
       <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
       <div key={day} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <header className="px-4 pt-8 pb-6 text-center">
-          <h2 id="planner-title" className={`${semibold} text-[20px] leading-[normal] tracking-[-0.33px]`}>Wähle deine Lieferzeit</h2>
-          <p className="mt-1 text-sm text-[#5b534e]">Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
+        <header className={`px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
+          <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
+            {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
+          </h2>
+          <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
         </header>
         {loading ? <div aria-hidden="true" className="space-y-3 px-6">
           <div className={`${medium} flex h-16 items-center justify-center gap-2 rounded-[20px] bg-[#f8f5f2] text-sm text-[#5b534e]`}>
@@ -331,7 +336,7 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
           </div>
           <div className="h-16 rounded-[20px] bg-[#f8f5f2] motion-safe:animate-pulse" />
           <div className="h-16 rounded-[20px] bg-[#f8f5f2] motion-safe:animate-pulse" />
-        </div> : scenario === 2 ? <Picker value={slot} onChange={onSlot} /> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
+        </div> : isTimePicker ? <Picker value={slot} onChange={onSlot} /> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
           <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
             <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
             Neu: Lieferung am selben Tag
@@ -352,7 +357,7 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
           </section>
         </div>}
       </div>
-      {scenario === 2 && <div className="px-4 pt-3 pb-6">
+      {isTimePicker && <div className="px-4 pt-3 pb-6">
         <button type="button" disabled={loading} className={`${green} min-h-[51px] disabled:cursor-wait disabled:opacity-50`} onClick={() => selected ? onConfirm(`${selected.start} - ${selected.end}`) : onSlot(periods[0].initial)}>Wähle Zeitfenster</button>
       </div>}
     </div>

@@ -112,10 +112,11 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(70px, 50cqw + 30px);
-  aspect-ratio: 62.4553 / 206.919;
+  width: 70px;
+  height: 100cqw;
   transform: translate(-50%, -50%) rotate(-90deg);
-  mask: url('/assets/d154f6140c9bfc0b.svg') center / contain no-repeat;
+  /* Repeat eight complete stripes from the SVG's center at the morning scale. */
+  mask: url('/assets/d154f6140c9bfc0b.svg#svgView(viewBox(0,75,62.4553,58.7053))') center / 70px 66px repeat-y;
   background: #4b433e;
 }
 
