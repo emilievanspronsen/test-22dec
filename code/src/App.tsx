@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { DeliveryPlanner } from './DeliveryPlanner'
 import type { PickerProps } from './DeliveryPlanner'
-import { clampPosition, lastPosition, periods, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
+import { advanceCursor, clampPosition, gapDuration, lastPosition, periods, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
+import type { Cursor, Period } from './slots'
 
 const assetPathPrefix = '/assets'
 
@@ -24,17 +25,34 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
 
-function TimeScale({ position, firstHour, totalSteps, moving }: { position: number; firstHour: number; totalSteps: number; moving: boolean }) {
+function UnavailableBands({ period }: { period: Period }) {
+  return period.gaps.map(({ from, to }) => (
+    <span
+      key={from}
+      className="absolute inset-y-0 border-x border-dashed border-[#b7afa9] bg-white"
+      style={{ left: `${from / period.totalSteps * 100}%`, width: `${(to - from) / period.totalSteps * 100}%` }}
+    />
+  ))
+}
+
+function TimeScale({ position, period, moving }: { position: number; period: Period; moving: boolean }) {
+  const { firstHour, totalSteps, starts } = period
+  const index = Math.round(position)
+  const skipped = starts[index] - index
   const ticks = Array.from({ length: totalSteps + 1 }, (_, index) => index)
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-y-0 left-0 will-change-transform ${moving ? '' : 'motion-safe:transition-transform motion-safe:duration-100 ease-out'}`}
+      className="pointer-events-none absolute inset-y-0 left-0 will-change-transform"
       style={{
         width: `${(totalSteps / windowSteps) * 100}%`,
         transform: `translate3d(${(-position / totalSteps) * 100}%,0,0)`,
+        // Follow the pointer directly, but glide past unavailable times.
+        translate: `${-skipped / totalSteps * 100}% 0`,
+        transition: `translate ${gapDuration}ms cubic-bezier(.22,.8,.28,1), transform ${moving ? 0 : 100}ms ease-out`,
       }}
     >
+      <UnavailableBands period={period} />
       {ticks.map((step) => (
         <span
           key={step}
@@ -45,11 +63,44 @@ function TimeScale({ position, firstHour, totalSteps, moving }: { position: numb
             <span className="block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] text-[#5b534e]">
               {timeAt(step, firstHour)}
             </span>
-          ) : step % 2 === 0 ? <Mark kind="dot" width={3} height={3} /> : <Mark kind="line" width={1} height={8} />}
+          ) : <Tick step={step} />}
         </span>
       ))}
     </div>
   )
+}
+
+function Tick({ step }: { step: number }) {
+  return step % 2 === 0 ? <Mark kind="dot" width={3} height={3} /> : <Mark kind="line" width={1} height={8} />
+}
+
+// A valid selection never contains the gap, so keep its location visible
+// beneath the moving two-hour ruler even after the jump has finished.
+function Availability({ period, step, id }: { period: Period; step: number; id: string }) {
+  const { totalSteps, gaps, firstHour } = period
+  return <div className="px-6 pt-3 pb-4 text-xs leading-4 text-[#5b534e]">
+    <div aria-hidden="true" className="flex items-center gap-2 tabular-nums">
+      {timeAt(0, firstHour)}
+      <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#f8f5f2] ring-1 ring-[#e6e1dd]">
+        <UnavailableBands period={period} />
+        {Array.from({ length: totalSteps }, (_, i) => (
+          <span key={i} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(i + 0.5) / totalSteps * 100}%` }}>
+            <Tick step={i} />
+          </span>
+        ))}
+        <span
+          className="absolute bottom-0 h-0.5 rounded-full bg-[#295813] transition-transform duration-300 ease-out"
+          style={{ width: `${windowSteps / totalSteps * 100}%`, transform: `translateX(${step / windowSteps * 100}%)` }}
+        />
+      </div>
+      {timeAt(totalSteps, firstHour)}
+    </div>
+    <div id={id} className="mt-2 text-center">
+      {gaps.map(({ from, to }) => <p key={from}>
+        <span className="[font-family:'Inter:Medium',sans-serif] font-medium">{timeAt(from, firstHour)}–{timeAt(to, firstHour)}</span> nicht verfügbar
+      </p>)}
+    </div>
+  </div>
 }
 
 function TimeBadge({ value }: { value: string }) {
@@ -78,8 +129,8 @@ function TimePicker({ value, onChange }: PickerProps) {
   const id = useId()
   const stack = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; x: number; position: number; stepWidth: number } | null>(null)
-  const wheel = useRef<{ position: number; timer: number } | null>(null)
+  const drag = useRef<{ id: number; x: number; cursor: Cursor; stepWidth: number } | null>(null)
+  const wheel = useRef<{ cursor: Cursor; timer: number } | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
   const active = value === null ? null : slotAt(value).period
@@ -120,11 +171,11 @@ function TimePicker({ value, onChange }: PickerProps) {
       if (!delta || !width) return
       event.preventDefault()
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
-      const next = clampPosition((wheel.current?.position ?? value) + pixels * windowSteps / width)
+      const cursor = advanceCursor(wheel.current?.cursor ?? { position: value }, pixels * windowSteps / width, event.timeStamp)
       window.clearTimeout(wheel.current?.timer)
-      wheel.current = { position: next, timer: window.setTimeout(finishWheel, 150) }
-      setPreview(next)
-      onChange(Math.round(next))
+      wheel.current = { cursor, timer: window.setTimeout(finishWheel, 150) }
+      setPreview(cursor.position)
+      onChange(Math.round(cursor.position))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
@@ -135,7 +186,7 @@ function TimePicker({ value, onChange }: PickerProps) {
     const stepWidth = event.currentTarget.getBoundingClientRect().width / windowSteps
     if (!stepWidth) return
     event.preventDefault()
-    drag.current = { id: event.pointerId, x: event.clientX, position: preview ?? value, stepWidth }
+    drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: preview ?? value }, stepWidth }
     finishWheel()
     // The stack stays mounted and interactive while the originating card collapses.
     stack.current?.setPointerCapture(event.pointerId)
@@ -145,10 +196,10 @@ function TimePicker({ value, onChange }: PickerProps) {
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
     const gesture = drag.current
     if (gesture?.id !== event.pointerId) return
-    gesture.position = clampPosition(gesture.position + (gesture.x - event.clientX) / gesture.stepWidth)
+    gesture.cursor = advanceCursor(gesture.cursor, (gesture.x - event.clientX) / gesture.stepWidth, event.timeStamp)
     gesture.x = event.clientX
-    setPreview(gesture.position)
-    onChange(Math.round(gesture.position))
+    setPreview(gesture.cursor.position)
+    onChange(Math.round(gesture.cursor.position))
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
@@ -197,11 +248,12 @@ function TimePicker({ value, onChange }: PickerProps) {
     onLostPointerCapture={endDrag}
   >
     {periods.map((period) => {
-      const { title, first, last, firstHour, totalSteps } = period
+      const { title, first, last, gaps } = period
       const open = active === period
       const position = Math.max(first, Math.min(last, preview ?? value ?? first))
-      const { start, end } = slotAt(position)
+      const { start, end, step } = slotAt(position)
       const panelId = `${id}-${title}`
+      const availabilityId = gaps.length ? `${panelId}-availability` : undefined
       return <section key={title} data-open={open} className="time-card rounded-[20px] border border-[#33333314] bg-white">
         <h3>
           <button
@@ -235,13 +287,14 @@ function TimePicker({ value, onChange }: PickerProps) {
           }}
         >
           <div className="overflow-hidden">
-            <div className="flex items-center pt-4 pb-8">
+            <div className={`flex items-center pt-4 ${availabilityId ? '' : 'pb-8'}`}>
               <Chevron direction="left" visible={position > 0} onClick={() => select(Math.round(position) - 1)} />
               <div
                 ref={open ? ruler : undefined}
                 role="slider"
                 tabIndex={open ? 0 : -1}
                 aria-label={`${title}: Zeitfenster von zwei Stunden wählen`}
+                aria-describedby={availabilityId}
                 aria-valuemin={0}
                 aria-valuemax={lastPosition}
                 aria-valuenow={Math.round(position)}
@@ -250,11 +303,12 @@ function TimePicker({ value, onChange }: PickerProps) {
                 onPointerDown={beginDrag}
                 className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-[#f8f5f2]/80 select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
-                <TimeScale position={position - first} firstHour={firstHour} totalSteps={totalSteps} moving={dragging || preview !== null} />
+                <TimeScale position={position - first} period={period} moving={dragging || preview !== null} />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
               </div>
               <Chevron direction="right" visible={position < lastPosition} onClick={() => select(Math.round(position) + 1)} />
             </div>
+            {availabilityId && <Availability id={availabilityId} period={period} step={step} />}
           </div>
         </div>
       </section>
