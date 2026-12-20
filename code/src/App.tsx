@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { DeliveryPlanner } from './DeliveryPlanner'
 import type { PickerProps } from './DeliveryPlanner'
-import { advanceCursor, clampPosition, lastPosition, periods, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
+import { advanceCursor, cursorAt, periods, rulerEnd, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
 import type { Cursor, Period } from './slots'
 
 const assetPathPrefix = '/assets'
@@ -27,10 +27,7 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
 }
 
 function TimeScale({ position, period, moving }: { position: number; period: Period; moving: boolean }) {
-  const { firstHour, totalSteps, starts, gaps } = period
-  const index = Math.round(position)
-  const start = starts[index]
-  const skipped = start - index
+  const { firstHour, totalSteps, gaps } = period
   // Figma spaces the edges of the marks equally, not their centers. Account
   // for the wider hour labels while keeping the selected endpoints at the rim.
   let width = 0
@@ -39,35 +36,52 @@ function TimeScale({ position, period, moving }: { position: number; period: Per
     const size = label ? (label.length === 4 ? 35 : label === '11:00' ? 40 : 42) : step % 2 === 0 ? 3 : 1
     const center = width + size / 2
     width += size
-    return { label, center }
+    return { label, center, size }
   })
-  const inset = (ticks[start + windowSteps].center - ticks[start].center) / windowSteps
+  function centerAt(step: number) {
+    const index = Math.floor(step)
+    const left = ticks[index].center
+    return left + (ticks[Math.ceil(step)].center - left) * (step - index)
+  }
+  const start = centerAt(position)
+  const inset = (centerAt(position + windowSteps) - start) / windowSteps
   function tickPosition(step: number) {
-    const adjustment = gaps.length ? ticks[step].center - ticks[start].center - (step - start) * inset : 0
+    const adjustment = gaps.length ? ticks[step].center - start - (step - position) * inset : 0
     return `calc(${step / windowSteps * 100}% + ${adjustment}px)`
   }
+  const transition = moving ? 'none' : 'left 150ms ease-out, width 150ms ease-out'
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 will-change-transform"
       style={{
         transform: `translate3d(${(-position / windowSteps) * 100}%,0,0)`,
-        translate: `${-skipped / windowSteps * 100}% 0`,
-        transition: `translate 450ms ease-in-out, transform ${moving ? 0 : 150}ms ease-out`,
+        transition: moving ? 'none' : 'transform 150ms ease-out',
       }}
     >
-      {gaps.map(({ from, to }) => (
-        <span
+      {gaps.map(({ from, to }) => {
+        // Keep the curves in the space between the blocked marks and the
+        // neighboring labels, even as the ruler changes width.
+        const before = Math.max(0, from - 1)
+        return <svg
           key={from}
-          className="absolute inset-y-0 bg-white"
-          style={{ left: tickPosition(from), width: `${(to - from) / 3 * 80 / 247 * 100}%` }}
-        />
-      ))}
+          className="absolute top-0 h-full"
+          viewBox="0 0 80 48"
+          preserveAspectRatio="none"
+          style={{
+            left: `calc(${tickPosition(before)} + ${ticks[before].size / 2 + 2}px)`,
+            width: `calc(${tickPosition(to)} - ${tickPosition(before)} - ${(ticks[before].size + ticks[to].size) / 2 + 4}px)`,
+            transition,
+          }}
+        >
+          <path d="M9 -1 Q-7 24 9 49 H71 Q87 24 71 -1 Z" fill="white" stroke="black" strokeWidth="0.85" vectorEffect="non-scaling-stroke" />
+        </svg>
+      })}
       {ticks.map(({ label }, step) => (
         <span
           key={step}
           className="absolute top-1/2 w-max -translate-x-1/2 -translate-y-1/2"
-          style={{ left: tickPosition(step) }}
+          style={{ left: tickPosition(step), transition }}
         >
           {label ? (
             <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${gaps.length ? 'text-[#333]' : 'text-[#5b534e]'}`}>
@@ -111,7 +125,8 @@ function TimePicker({ value, onChange }: PickerProps) {
   const drag = useRef<{ id: number; x: number; cursor: Cursor; stepWidth: number } | null>(null)
   const wheel = useRef<{ cursor: Cursor; timer: number } | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
-  const [dragging, setDragging] = useState(false)
+  const [motion, setMotion] = useState<'drag' | 'wheel' | null>(null)
+  const rulerPosition = preview ?? cursorAt(value ?? 0).position
   const active = value === null ? null : slotAt(value).period
   const previous = useRef(value)
 
@@ -132,7 +147,8 @@ function TimePicker({ value, onChange }: PickerProps) {
   function finishWheel() {
     window.clearTimeout(wheel.current?.timer)
     wheel.current = null
-    setPreview(null)
+    setMotion(null)
+    setPreview(position => position === null ? null : Math.round(position))
   }
 
   useEffect(() => () => window.clearTimeout(wheel.current?.timer), [])
@@ -150,26 +166,27 @@ function TimePicker({ value, onChange }: PickerProps) {
       if (!delta || !width) return
       event.preventDefault()
       const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1)
-      const cursor = advanceCursor(wheel.current?.cursor ?? { position: value }, pixels * windowSteps / width)
+      const cursor = advanceCursor(wheel.current?.cursor ?? { position: rulerPosition, selection: value }, pixels * windowSteps / width)
       window.clearTimeout(wheel.current?.timer)
-      wheel.current = { cursor, timer: window.setTimeout(finishWheel, cursor.jumped ? 250 : 150) }
+      wheel.current = { cursor, timer: window.setTimeout(finishWheel, cursor.stopDirection ? 250 : 150) }
+      setMotion('wheel')
       setPreview(cursor.position)
-      onChange(Math.round(cursor.position))
+      onChange(cursor.selection)
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
-  }, [value, onChange])
+  }, [value, rulerPosition, onChange])
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
     if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
     const stepWidth = event.currentTarget.getBoundingClientRect().width / windowSteps
     if (!stepWidth) return
     event.preventDefault()
-    drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: preview ?? value }, stepWidth }
+    drag.current = { id: event.pointerId, x: event.clientX, cursor: { position: rulerPosition, selection: value }, stepWidth }
     finishWheel()
     // The stack stays mounted and interactive while the originating card collapses.
     stack.current?.setPointerCapture(event.pointerId)
-    setDragging(true)
+    setMotion('drag')
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
@@ -178,21 +195,28 @@ function TimePicker({ value, onChange }: PickerProps) {
     gesture.cursor = advanceCursor(gesture.cursor, (gesture.x - event.clientX) / gesture.stepWidth)
     gesture.x = event.clientX
     setPreview(gesture.cursor.position)
-    onChange(Math.round(gesture.cursor.position))
+    onChange(gesture.cursor.selection)
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.id !== event.pointerId) return
+    const gesture = drag.current
+    if (gesture?.id !== event.pointerId) return
     if (event.type === 'pointerup') moveDrag(event)
     drag.current = null
-    setDragging(false)
-    setPreview(null)
+    setMotion(null)
+    setPreview(Math.round(gesture.cursor.position))
   }
 
-  function select(position: number) {
+  function select(cursor: Cursor) {
     if (drag.current) return
     finishWheel()
-    onChange(clampPosition(position))
+    setPreview(cursor.position)
+    onChange(cursor.selection)
+  }
+
+  function nudge(delta: number) {
+    if (value === null) return
+    select(advanceCursor({ position: Math.round(rulerPosition), selection: value }, delta))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -203,14 +227,14 @@ function TimePicker({ value, onChange }: PickerProps) {
       case 'ArrowRight':
       case 'ArrowUp': {
         const delta = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 1
-        if (!event.repeat || !active.gaps.length) select(value + delta)
+        if (!event.repeat || !active.gaps.length || (delta > 0 ? value < active.last : value > active.first)) nudge(delta)
         break
       }
       case 'Home':
-        select(active.first)
+        select(cursorAt(active.first))
         break
       case 'End':
-        select(active.last)
+        select(cursorAt(active.last))
         break
       default:
         return
@@ -227,10 +251,12 @@ function TimePicker({ value, onChange }: PickerProps) {
     onLostPointerCapture={endDrag}
   >
     {periods.map((period) => {
-      const { title, first, last, gaps } = period
+      const { title, first, last, gaps, rulerOffset, totalSteps } = period
       const open = active === period
-      const position = Math.max(first, Math.min(last, preview ?? value ?? first))
-      const { start, end } = slotAt(position)
+      const selection = Math.max(first, Math.min(last, value ?? first))
+      const { start, end, step } = slotAt(selection)
+      const position = open ? Math.max(0, Math.min(totalSteps - windowSteps, rulerPosition - rulerOffset)) : step
+      const browsingGap = open && Math.round(position) !== step
       const morning = period === periods[0]
       const panelId = `${id}-${title}`
       const availabilityId = gaps.length ? `${panelId}-availability` : undefined
@@ -242,7 +268,7 @@ function TimePicker({ value, onChange }: PickerProps) {
             aria-controls={panelId}
             aria-disabled={open}
             tabIndex={open ? -1 : 0}
-            onClick={() => { if (!open) select(period.initial) }}
+            onClick={() => { if (!open) select(cursorAt(period.initial)) }}
             className={`flex h-[62px] w-full items-center rounded-[20px] px-4 tracking-[-0.18px] min-[400px]:px-[23px] ${morning ? 'min-[360px]:px-[23px]' : ''} ${open ? "[font-family:'Inter:Semi_Bold',sans-serif] font-semibold" : "cursor-pointer [font-family:'Inter:Medium',sans-serif] font-medium hover:bg-[#fcfaf9]"}`}
           >
             {title}
@@ -268,7 +294,7 @@ function TimePicker({ value, onChange }: PickerProps) {
         >
           <div className="overflow-hidden">
             <div className={`flex items-center ${morning ? 'pt-[14px] pb-[31px]' : 'pt-4 pb-8'}`}>
-              <Chevron direction="left" visible={position > 0} onClick={() => select(Math.round(position) - 1)} />
+              <Chevron direction="left" visible={rulerPosition > 0} onClick={() => nudge(-1)} />
               <div
                 ref={open ? ruler : undefined}
                 role="slider"
@@ -276,17 +302,19 @@ function TimePicker({ value, onChange }: PickerProps) {
                 aria-label={`${title}: Zeitfenster von zwei Stunden wählen`}
                 aria-describedby={availabilityId}
                 aria-valuemin={0}
-                aria-valuemax={lastPosition}
-                aria-valuenow={Math.round(position)}
-                aria-valuetext={`${start}–${end}`}
+                aria-valuemax={rulerEnd}
+                aria-valuenow={Math.round(rulerPosition)}
+                aria-valuetext={browsingGap
+                  ? `${timeAt(Math.round(position), period.firstHour)} nicht verfügbar. Gewählt: ${start}–${end}`
+                  : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${morning ? 'bg-[#f8f5f2] opacity-80' : 'bg-[#f8f5f2]/80'} ${motion === 'drag' ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
-                <TimeScale position={position - first} period={period} moving={dragging || preview !== null} />
+                <TimeScale position={position} period={period} moving={motion !== null} />
               </div>
-              <Chevron direction="right" visible={position < lastPosition} onClick={() => select(Math.round(position) + 1)} />
+              <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
             {availabilityId && <span id={availabilityId} className="sr-only">
               {gaps.map(({ from, to }) => `${timeAt(from, period.firstHour)}–${timeAt(to, period.firstHour)} nicht verfügbar`).join(', ')}

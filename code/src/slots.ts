@@ -4,10 +4,11 @@ export const windowSteps = 2 * stepsPerHour
 // Quarter-hour boundaries measured from midnight, shared by all trial dates.
 const unavailable = [{ from: 10 * stepsPerHour + 1, to: 11 * stepsPerHour }]
 
-// Only valid two-hour windows occupy a stop on the shared ruler. Adjacent
-// stops can therefore belong to different cards, even across a delivery gap.
+// The ruler includes every quarter hour. The selection indexes only the
+// two-hour windows we can actually confirm.
 function makeTimeline() {
   let next = 0
+  let nextOffset = 0
   return [
     { title: 'Morgens', firstHour: 8, lastHour: 13, initialStep: 7 },
     { title: 'Nachmittags', firstHour: 13, lastHour: 17, initialStep: 0 },
@@ -24,9 +25,11 @@ function makeTimeline() {
 
     const first = next
     const last = first + starts.length - 1
+    const rulerOffset = nextOffset
+    nextOffset += totalSteps - windowSteps + 1
     next = last + 1
     const initial = first + Math.max(0, starts.filter(step => step <= initialStep).length - 1)
-    return [{ title, firstHour, totalSteps, first, last, initial, starts, gaps }]
+    return [{ title, firstHour, totalSteps, first, last, initial, starts, gaps, rulerOffset }]
   })
 }
 
@@ -38,24 +41,35 @@ export function clampPosition(position: number) {
   return Math.max(0, Math.min(lastPosition, position))
 }
 
-export type Cursor = { position: number; jumped?: boolean }
+export type Cursor = { position: number; selection: number; stopDirection?: number }
 
-const jumps = periods.flatMap(({ starts, first }) =>
-  starts.slice(1).flatMap((step, i) => step > starts[i] + 1 ? [first + i + 1] : [])
+const stops = periods.flatMap(({ starts, rulerOffset }) =>
+  starts.map(step => rulerOffset + step)
 )
+export const rulerEnd = stops[lastPosition]
 
-// Consume the rest of this gesture, including trackpad momentum, at the
-// first available window across a gap. Only a new gesture gets a new cursor.
+export function cursorAt(selection: number): Cursor {
+  return { position: stops[selection], selection }
+}
+
 export function advanceCursor(cursor: Cursor, delta: number): Cursor {
-  if (cursor.jumped) return cursor
-  const position = clampPosition(cursor.position + delta)
-  const from = Math.round(cursor.position)
-  const to = Math.round(position)
-  const jump = delta > 0
-    ? jumps.find(index => from < index && to >= index)
-    : jumps.filter(index => from >= index && to < index).at(-1)
-  if (jump === undefined) return { position }
-  return { position: delta > 0 ? jump : jump - 1, jumped: true }
+  const direction = Math.sign(delta)
+  if (!direction || cursor.stopDirection === direction) return cursor
+  const position = Math.max(0, Math.min(rulerEnd, cursor.position + delta))
+  const tick = Math.round(position)
+  let selection = cursor.selection
+
+  // Hold the last valid badges through the gap, even if the user pauses or
+  // reverses inside it. Don't let momentum skip the first slot on the far side.
+  while (true) {
+    const next = selection + direction
+    if (next < 0 || next > lastPosition || (stops[next] - tick) * direction > 0) break
+    if (Math.abs(stops[next] - stops[selection]) > 1) {
+      return { ...cursorAt(next), stopDirection: direction }
+    }
+    selection = next
+  }
+  return { position, selection }
 }
 
 export function timeAt(step: number, firstHour: number) {
