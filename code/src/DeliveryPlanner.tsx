@@ -72,7 +72,7 @@ function Art({ file, className = '', alt = '', fallback = '·' }: { file: string
 }
 
 function Footer({ screen, onPage, scenario, weekday }: { screen: Screen; onPage: (screen: Screen) => void; scenario: number; weekday?: string }) {
-  return <nav aria-label="Hauptnavigation" className={`sticky bottom-0 z-10 mt-auto shrink-0 border-t border-[#f8f5f2] bg-white px-2 ${weekday ? 'pb-[max(12px,env(safe-area-inset-bottom))]' : 'pb-3'}`}>
+  return <nav aria-label="Hauptnavigation" className="sticky bottom-0 z-10 mt-auto shrink-0 bg-white px-2 pb-[max(28px,env(safe-area-inset-bottom,0px))] shadow-[inset_0_1px_0_#f8f5f2]">
     <ul className="mx-auto grid max-w-2xl grid-cols-5">
       {tabs.map(([label, home, other], index) => {
         const active = screen === 'discover' ? index === 0 : index === 4
@@ -81,9 +81,9 @@ function Footer({ screen, onPage, scenario, weekday }: { screen: Screen; onPage:
             <Art key={screen} file={`${screen === 'discover' && index !== 0 ? home : screen === 'discover' ? other : index === 0 ? home : other}.svg`} className="size-8" />
             {index === 4 && <span className={`absolute -right-3 top-1 rounded-full bg-[#e1171e] px-1 text-[10px] leading-[14px] text-white ${medium}`}>{screen === 'basket' && scenario === 1 ? 18 : 34}</span>}
           </span>
-          <span className={`${medium} text-[10px] tracking-[0.1px]`}>{index === 4 && weekday ? weekday : label}</span>
+          <span className={`${medium} text-[10px] leading-3 tracking-[0.1px]`}>{index === 4 && weekday ? weekday : label}</span>
         </>
-        const classes = `flex min-h-[56px] w-full flex-col items-center justify-center ${active ? 'text-[#e1171e]' : 'text-[#5b534e]'}`
+        const classes = `flex min-h-[52px] w-full flex-col items-center justify-center ${active ? 'text-[#e1171e]' : 'text-[#5b534e]'}`
         return <li key={label}>{index === 0 || index === 4
           ? <button type="button" aria-current={active ? 'page' : undefined} className={`${classes} cursor-pointer`} onClick={() => onPage(index === 0 ? 'discover' : 'orders')}>{contents}</button>
           : <span className={classes}>{contents}</span>}</li>
@@ -106,7 +106,7 @@ function Welcome({ ended, back, onChoose }: { ended: boolean; back: () => void; 
   </main>
 
   return <main lang="de" className="relative grid min-h-dvh place-items-center bg-[#333] px-10 pb-5 text-white motion-safe:animate-[planner-dissolve_300ms_ease-out]">
-    <button type="button" aria-label="Zurück" onClick={back} className="absolute inset-x-0 top-0 flex h-14 cursor-pointer items-center justify-between px-6"><Art file="f682bacdaa187940.svg" className="size-6" fallback="←" /><Art file="30bb7a4d616ab975.svg" className="size-6" /></button>
+    <button type="button" aria-label="Zurück" onClick={back} className="absolute inset-x-0 top-[max(32px,env(safe-area-inset-top,0px))] flex h-14 cursor-pointer items-center justify-between px-6"><Art file="f682bacdaa187940.svg" className="size-6" fallback="←" /><Art file="30bb7a4d616ab975.svg" className="size-6" /></button>
     <div className="flex w-full max-w-[295px] flex-col gap-5 text-center">
       <h1 tabIndex={-1} className="pb-5 [font-family:'Plus_Jakarta_Sans:Bold',sans-serif] text-[22px] leading-[normal] font-bold tracking-[-0.18px] text-[#fcfaf9]">Szenario beendet</h1>
       <button type="button" onClick={() => onChoose(0)} className={`${medium} min-h-11 cursor-pointer rounded-2xl bg-[#f8f5f2] px-3 py-3 text-[14px] leading-[normal] tracking-[-0.09px] text-[#333] hover:bg-white`}>Zum Anfang</button>
@@ -171,7 +171,7 @@ function Discover({ scenario, onOrders, onPlanner }: { scenario: number; onOrder
   return <>
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
     <div className="mx-auto max-w-2xl pb-6">
-    <header className="flex items-center justify-between px-4 pt-[max(32px,env(safe-area-inset-top))]">
+    <header className="flex items-center justify-between px-4 pt-[calc(var(--page-top)+10px)]">
       <h1 tabIndex={-1}><button type="button" onClick={onPlanner} className={`${medium} flex min-h-11 cursor-pointer items-center gap-1.5 tracking-[-0.18px] text-[#3f7326]`}>Lieferzeit wählen <Art file="d25ac1a92d780f6f.svg" /></button></h1>
       <div className="flex items-center gap-2"><span className="relative h-7 w-10 rounded-[7px] bg-[#295813] px-1 pt-[10px] text-[10px] text-white"><Art file="b64fa291cba68322.svg" className="absolute top-1 left-1" />Family</span><span className="grid size-11 place-items-center"><Art file="bd73dc1a89ef37c3.svg" className="size-6" /></span></div>
     </header>
@@ -216,12 +216,12 @@ function Hero({ image, note, heading, second = false }: { image: string; note: s
 
 function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario: number; selection: string; onBasket: () => void; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
-    <div className="mx-auto w-full max-w-2xl pt-[max(32px,env(safe-area-inset-top))]">
-      <header className="flex h-[52px] items-center justify-between pr-4 pl-7">
-        <h1 tabIndex={-1} className={`${semibold} text-[24px] tracking-[-0.45px]`}>Bestellungen</h1>
-        <span className="grid size-11 place-items-center"><Art file="8b51b5ba606e8e23.svg" className="size-6" /></span>
+    <div className="mx-auto w-full max-w-2xl pt-(--page-top)">
+      <header className="flex h-[54px] items-center justify-between pt-2.5 pr-4 pb-3 pl-7">
+        <h1 tabIndex={-1} className={`${semibold} pt-0.5 text-[24px] leading-[normal] tracking-[-0.45px]`}>Bestellungen</h1>
+        <span className="grid h-full w-11 place-items-center"><Art file="8b51b5ba606e8e23.svg" className="size-6" /></span>
       </header>
-      <article className={`${panel} mx-3 mt-4 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
+      <article className={`${panel} mx-3 mt-0.5 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
         <button type="button" onClick={onBasket} className="block w-full cursor-pointer px-6 pb-3.5 text-left">
           <h2 className={`${semibold} text-[18px] leading-[normal] tracking-[-0.26px]`}>Warenkorb <span className="[font-family:'Inter:Regular',sans-serif] text-sm font-normal">(34)</span></h2>
           <p className="text-sm text-[#5b534e]">{selection || 'Keine Lieferzeit gewählt'}</p>
@@ -247,11 +247,11 @@ function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario
 function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
     <div className="mx-auto w-full max-w-2xl flex-1">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4">
-        <button type="button" aria-label="Zurück zu Bestellungen" onClick={() => onPage('orders')} className="grid size-11 cursor-pointer place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" fallback="←" /></button>
-        <span className="grid size-11 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 pt-[calc(var(--page-top)+4px)] pb-2">
+        <button type="button" aria-label="Zurück zu Bestellungen" onClick={() => onPage('orders')} className="grid size-10 cursor-pointer place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" fallback="←" /></button>
+        <span className="grid size-10 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
       </header>
-      <h1 tabIndex={-1} className={`${semibold} px-3 pt-9 pb-3 text-[20px] tracking-[-0.33px]`}>Im Warenkorb</h1>
+      <h1 tabIndex={-1} className={`${semibold} px-3 pt-6 pb-4 text-[20px] leading-[25px] tracking-[-0.33px]`}>Im Warenkorb</h1>
       <ul className="px-2">
         {basket.map(([file, name, price, size, color, , oldPrice], index) => <li key={name} className="flex items-center gap-2 border-b border-[#f8f5f2] py-2.5">
           <div className="relative size-[92px] shrink-0 overflow-hidden rounded-xl" style={{ backgroundColor: color }}>
@@ -265,10 +265,12 @@ function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: 
         {([['Rabatt', '-10.45'], ['Lieferung', 'Gratis'], ['Gesamt', '71.18']] as const).map(([label, value]) => <div key={label} className="flex justify-between"><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
     </div>
-    <div className="sticky bottom-[69px] z-10 mx-auto w-full max-w-2xl bg-white/95 px-3 pt-2 pb-4">
-      <button type="button" onClick={onPlanner} className={`${green} min-h-[51px]`}>{scenario === 1 ? 'Wähle deine Lieferzeit' : 'Wähle dein Zeitfenster'}</button>
+    <div className="sticky bottom-0 z-10 shrink-0">
+      <div className="mx-auto w-full max-w-2xl bg-white/95 px-3 pt-2 pb-4">
+        <button type="button" onClick={onPlanner} className={`${green} min-h-[51px]`}>{scenario === 1 ? 'Wähle deine Lieferzeit' : 'Wähle dein Zeitfenster'}</button>
+      </div>
+      <Footer screen="basket" onPage={onPage} scenario={scenario} />
     </div>
-    <Footer screen="basket" onPage={onPage} scenario={scenario} />
   </>
 }
 
@@ -276,7 +278,7 @@ function DeliveryDetail({ scenario, selection, onPage }: {
   scenario: number; selection: DeliverySlot; onPage: (screen: Screen) => void
 }) {
   const { weekday, date, time } = selection
-  return <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col pt-[env(safe-area-inset-top)] motion-safe:animate-[planner-dissolve_300ms_ease-out]">
+  return <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col pt-(--page-top) motion-safe:animate-[planner-dissolve_300ms_ease-out]">
     <header className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
       <span className="grid size-10 place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" /></span>
       <h1 tabIndex={-1} aria-label={`${weekday}, ${date}, ${time}`} className="flex flex-col items-center gap-px leading-[normal] outline-none">
@@ -460,7 +462,7 @@ export function DeliveryPlanner({ Picker }: { Picker: ComponentType<PickerProps>
 
   return <div ref={app} lang="de" className="[font-family:'Inter:Regular',sans-serif] text-[#333]">
     {screen === 'start' || screen === 'end' ? <Welcome key={screen} ended={screen === 'end'} onChoose={choose} back={() => setScreen('detail')} /> :
-      <main className={`flex flex-col bg-white ${screen === 'discover' ? 'h-dvh' : 'min-h-dvh'}`}>
+      <main className={`flex flex-col bg-white [--page-top:max(54px,env(safe-area-inset-top,0px))] ${screen === 'discover' ? 'h-dvh' : 'min-h-dvh'}`}>
         {screen === 'detail' && selection ? <DeliveryDetail scenario={scenario} selection={selection} onPage={setScreen} />
           : screen === 'discover' ? <Discover scenario={scenario} onOrders={() => setScreen('orders')} onPlanner={open} /> : screen === 'orders'
           ? <Orders scenario={scenario} selection={selection ? `${selection.weekday} ${selection.date} · ${selection.time}` : ''} onBasket={() => setScreen(selection ? 'detail' : 'basket')} onPlanner={open} onPage={setScreen} />
