@@ -72,7 +72,7 @@ function Art({ file, className = '', alt = '', fallback = '·' }: { file: string
 }
 
 function Footer({ screen, onPage, scenario, weekday }: { screen: Screen; onPage: (screen: Screen) => void; scenario: number; weekday?: string }) {
-  return <nav aria-label="Hauptnavigation" className="sticky bottom-0 z-10 mt-auto shrink-0 bg-white px-2 pb-[max(28px,env(safe-area-inset-bottom,0px))] shadow-[inset_0_1px_0_#f8f5f2]">
+  return <nav aria-label="Hauptnavigation" className="relative z-10 shrink-0 bg-white px-2 pb-[max(28px,env(safe-area-inset-bottom,0px))] shadow-[inset_0_1px_0_#f8f5f2]">
     <ul className="mx-auto grid max-w-2xl grid-cols-5">
       {tabs.map(([label, home, other], index) => {
         const active = screen === 'discover' ? index === 0 : index === 4
@@ -171,7 +171,7 @@ function Discover({ scenario, onOrders, onPlanner }: { scenario: number; onOrder
   return <>
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
     <div className="mx-auto max-w-2xl pb-6">
-    <header className="flex items-center justify-between px-4 pt-[calc(var(--page-top)+10px)]">
+    <header className="flex items-center justify-between px-4">
       <h1 tabIndex={-1}><button type="button" onClick={onPlanner} className={`${medium} flex min-h-11 cursor-pointer items-center gap-1.5 tracking-[-0.18px] text-[#3f7326]`}>Lieferzeit wählen <Art file="d25ac1a92d780f6f.svg" /></button></h1>
       <div className="flex items-center gap-2"><span className="relative h-7 w-10 rounded-[7px] bg-[#295813] px-1 pt-[10px] text-[10px] text-white"><Art file="b64fa291cba68322.svg" className="absolute top-1 left-1" />Family</span><span className="grid size-11 place-items-center"><Art file="bd73dc1a89ef37c3.svg" className="size-6" /></span></div>
     </header>
@@ -216,12 +216,12 @@ function Hero({ image, note, heading, second = false }: { image: string; note: s
 
 function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario: number; selection: string; onBasket: () => void; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
-    <div className="mx-auto w-full max-w-2xl pt-(--page-top)">
+    <div className="mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto overscroll-y-contain pb-6 [scrollbar-width:none]">
       <header className="flex h-[54px] items-center justify-between pt-2.5 pr-4 pb-3 pl-7">
         <h1 tabIndex={-1} className={`${semibold} pt-0.5 text-[24px] leading-[normal] tracking-[-0.45px]`}>Bestellungen</h1>
         <span className="grid h-full w-11 place-items-center"><Art file="8b51b5ba606e8e23.svg" className="size-6" /></span>
       </header>
-      <article className={`${panel} mx-3 mt-0.5 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
+      <article className={`${panel} mx-3 mt-2.5 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
         <button type="button" onClick={onBasket} className="block w-full cursor-pointer px-6 pb-3.5 text-left">
           <h2 className={`${semibold} text-[18px] leading-[normal] tracking-[-0.26px]`}>Warenkorb <span className="[font-family:'Inter:Regular',sans-serif] text-sm font-normal">(34)</span></h2>
           <p className="text-sm text-[#5b534e]">{selection || 'Keine Lieferzeit gewählt'}</p>
@@ -246,8 +246,8 @@ function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario
 
 function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
-    <div className="mx-auto w-full max-w-2xl flex-1">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 pt-[calc(var(--page-top)+4px)] pb-2">
+    <div className="mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 pt-1 pb-2">
         <button type="button" aria-label="Zurück zu Bestellungen" onClick={() => onPage('orders')} className="grid size-10 cursor-pointer place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" fallback="←" /></button>
         <span className="grid size-10 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
       </header>
@@ -265,7 +265,7 @@ function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: 
         {([['Rabatt', '-10.45'], ['Lieferung', 'Gratis'], ['Gesamt', '71.18']] as const).map(([label, value]) => <div key={label} className="flex justify-between"><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
     </div>
-    <div className="sticky bottom-0 z-10 shrink-0">
+    <div className="shrink-0">
       <div className="mx-auto w-full max-w-2xl bg-white/95 px-3 pt-2 pb-4">
         <button type="button" onClick={onPlanner} className={`${green} min-h-[51px]`}>{scenario === 1 ? 'Wähle deine Lieferzeit' : 'Wähle dein Zeitfenster'}</button>
       </div>
@@ -278,7 +278,7 @@ function DeliveryDetail({ scenario, selection, onPage }: {
   scenario: number; selection: DeliverySlot; onPage: (screen: Screen) => void
 }) {
   const { weekday, date, time } = selection
-  return <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col pt-(--page-top) motion-safe:animate-[planner-dissolve_300ms_ease-out]">
+  return <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col motion-safe:animate-[planner-dissolve_300ms_ease-out]">
     <header className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
       <span className="grid size-10 place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" /></span>
       <h1 tabIndex={-1} aria-label={`${weekday}, ${date}, ${time}`} className="flex flex-col items-center gap-px leading-[normal] outline-none">
@@ -290,7 +290,7 @@ function DeliveryDetail({ scenario, selection, onPage }: {
       <span className="grid size-10 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
     </header>
     <section aria-labelledby="basket-title" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-20 [scrollbar-width:none]">
-      <h2 id="basket-title" className={`px-3 pb-4 [font-family:'Plus_Jakarta_Sans:Bold',sans-serif] text-[20px] leading-[normal] font-bold tracking-[-0.18px] ${scenario === 1 ? 'pt-0.5' : 'pt-6'}`}>Im Warenkorb</h2>
+      <h2 id="basket-title" className="px-3 pt-6 pb-4 [font-family:'Plus_Jakarta_Sans:Bold',sans-serif] text-[20px] leading-[25px] font-bold tracking-[-0.18px]">Im Warenkorb</h2>
       <ul>
         {basket.map(([file, name, price, size, color, crop, oldPrice, strike], index) => (
           <li key={name} className={`relative flex items-center gap-2 px-2 pt-2 pb-[9px] after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-[#f8f5f2] ${index < 4 ? 'min-h-[113px]' : ''}`}>
@@ -377,56 +377,59 @@ function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, 
       <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-9' : 'h-11'}`}>
         <span className="h-1 w-12 rounded-full bg-[#c9c6c3] group-focus-visible:outline-2 group-focus-visible:outline-offset-2" />
       </button>
-      <div aria-label="Liefertag" role="group" className={`flex shrink-0 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] ${isTimePicker ? '' : 'pb-1'}`}>
-        {days.map((label, index) => {
-          if (isTimePicker && index === 0) return null
-          const [weekday, date] = label.split('|')
-          return <button type="button" aria-pressed={day === index} key={label} onClick={(event) => {
-            if (index === day) return
-            event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
-            setLoading(true)
-            onDay(index)
-          }} className={`flex h-14 w-16 shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl border leading-[normal] ${day === index ? 'border-[#333] bg-[#333] text-white' : 'border-[#33333324] bg-white text-[#333]'}`}>
-            <span className={`${semibold} text-[14px] tracking-[-0.09px]`}>{weekday}</span>
-            <span className={`${medium} text-[12px] ${day === index ? '' : 'text-[#5b534e]'}`}>{date}</span>
-          </button>
-        })}
-      </div>
-      <div className={isTimePicker ? 'mx-auto mt-6 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
-        <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
-      </div>
-      <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
-      <div key={day} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <header className={`px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
-          <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
-            {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
-          </h2>
-          <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
-        </header>
-        {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
-          {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
-        </div> : isTimePicker ? <Picker value={slot} onChange={onSlot} /> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
-          <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
-            <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
-            Neu: Lieferung am selben Tag
-          </div>
-          {slotButton('20:00 - 22:00', undefined, '', true)}
-          {slotButton('21:00 - 22:00', pricePill('2.00 €', true), '', true)}
-        </div> : <div className="px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
-          <section className="space-y-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
-            <div className="flex items-end justify-between gap-2 px-2">
-              <h3 className={`${medium} mb-1 text-[14px] tracking-[-0.09px] text-[#5b534e]`}>Gemeinsam schlau planen</h3>
-              <Art file="8109c38180dab36e.png" className="h-[50px] w-[80px] object-cover" />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
+        <div aria-label="Liefertag" role="group" className={`flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] ${isTimePicker ? '' : 'pb-1'}`}>
+          {days.map((label, index) => {
+            if (isTimePicker && index === 0) return null
+            const [weekday, date] = label.split('|')
+            return <button type="button" aria-pressed={day === index} key={label} onClick={(event) => {
+              if (index === day) return
+              event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+              setLoading(true)
+              onDay(index)
+            }} className={`flex h-14 w-16 shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl border leading-[normal] ${day === index ? 'border-[#333] bg-[#333] text-white' : 'border-[#33333324] bg-white text-[#333]'}`}>
+              <span className={`${semibold} text-[14px] tracking-[-0.09px]`}>{weekday}</span>
+              <span className={`${medium} text-[12px] ${day === index ? '' : 'text-[#5b534e]'}`}>{date}</span>
+            </button>
+          })}
+        </div>
+        <div className={isTimePicker ? 'mx-auto mt-6 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
+          <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
+        </div>
+        <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
+        {/* Allow the day strip to scroll out even when all slots fit on screen. */}
+        <div key={day} aria-busy={loading} className="min-h-full">
+          <header className={`px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
+            <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
+              {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
+            </h2>
+            <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
+          </header>
+          {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
+            {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
+          </div> : isTimePicker ? <Picker value={slot} onChange={onSlot} /> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
+            <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
+              <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
+              Neu: Lieferung am selben Tag
             </div>
-            {sharedSlots.map((slot) => <div key={slot}>{slotButton(slot, undefined, 'rounded-xl shadow-[0_2px_16px_#00000008]')}</div>)}
-          </section>
-          <section className="space-y-2 px-2 pt-8">
-            <h3 className={`${medium} px-2 text-sm text-[#5b534e]`}>Alle Zeitfenster</h3>
-            {fixedSlots.map(([slot, cost], index) => <div key={`${slot}-${index}`}>{slotButton(slot, pricePill(cost), 'shadow-[0_2px_16px_#00000008]')}</div>)}
-          </section>
-        </div>}
+            {slotButton('20:00 - 22:00', undefined, '', true)}
+            {slotButton('21:00 - 22:00', pricePill('2.00 €', true), '', true)}
+          </div> : <div className="px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
+            <section className="space-y-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
+              <div className="flex items-end justify-between gap-2 px-2">
+                <h3 className={`${medium} mb-1 text-[14px] tracking-[-0.09px] text-[#5b534e]`}>Gemeinsam schlau planen</h3>
+                <Art file="8109c38180dab36e.png" className="h-[50px] w-[80px] object-cover" />
+              </div>
+              {sharedSlots.map((slot) => <div key={slot}>{slotButton(slot, undefined, 'rounded-xl shadow-[0_2px_16px_#00000008]')}</div>)}
+            </section>
+            <section className="space-y-2 px-2 pt-8">
+              <h3 className={`${medium} px-2 text-sm text-[#5b534e]`}>Alle Zeitfenster</h3>
+              {fixedSlots.map(([slot, cost], index) => <div key={`${slot}-${index}`}>{slotButton(slot, pricePill(cost), 'shadow-[0_2px_16px_#00000008]')}</div>)}
+            </section>
+          </div>}
+        </div>
       </div>
-      {isTimePicker && <div className="px-4 pt-3 pb-6">
+      {isTimePicker && <div className="shrink-0 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom,0px))]">
         <button type="button" disabled={loading} className={`${green} min-h-[51px] disabled:cursor-wait disabled:opacity-50`} onClick={() => selected ? onConfirm(`${selected.start} - ${selected.end}`) : onSlot(periods[0].initial)}>Wähle Zeitfenster</button>
       </div>}
     </div>
@@ -462,7 +465,7 @@ export function DeliveryPlanner({ Picker }: { Picker: ComponentType<PickerProps>
 
   return <div ref={app} lang="de" className="[font-family:'Inter:Regular',sans-serif] text-[#333]">
     {screen === 'start' || screen === 'end' ? <Welcome key={screen} ended={screen === 'end'} onChoose={choose} back={() => setScreen('detail')} /> :
-      <main className={`flex flex-col bg-white [--page-top:max(54px,env(safe-area-inset-top,0px))] ${screen === 'discover' ? 'h-dvh' : 'min-h-dvh'}`}>
+      <main className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top,0px)]">
         {screen === 'detail' && selection ? <DeliveryDetail scenario={scenario} selection={selection} onPage={setScreen} />
           : screen === 'discover' ? <Discover scenario={scenario} onOrders={() => setScreen('orders')} onPlanner={open} /> : screen === 'orders'
           ? <Orders scenario={scenario} selection={selection ? `${selection.weekday} ${selection.date} · ${selection.time}` : ''} onBasket={() => setScreen(selection ? 'detail' : 'basket')} onPlanner={open} onPage={setScreen} />
