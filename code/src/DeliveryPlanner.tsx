@@ -16,7 +16,7 @@ const weekdays: Record<string, string> = {
 const days = ['Di|22 Dez.', 'Mi|23 Dez.', 'Do|24 Dez.', 'Fr|25 Dez.', 'Sa|26 Dez.', 'Mo|28 Dez.', 'Di|29 Dez.', 'Mi|30 Dez.', 'Do|31 Dez.', 'Fr|1 Jan.', 'Sa|2 Jan.', 'Mo|4 Jan.', 'Di|5 Jan.', 'Mi|6 Jan.', 'Do|7 Jan.', 'Fr|8 Jan.', 'Sa|9 Jan.', 'Mo|11 Jan.', 'Di|12 Jan.', 'Mi|13 Jan.', 'Do|14 Jan.', 'Fr|15 Jan.', 'Sa|16 Jan.', 'Mo|18 Jan.', 'Di|19 Jan.', 'Mi|20 Jan.', 'Do|21 Jan.', 'Fr|22 Jan.', 'Sa|23 Jan.']
 const hourlyFeeCents = 200
 const fixedSlots = [['7:00 - 8:00', 350], ['8:00 - 10:00', 200], ['15:00 - 17:00', 200], ['17:00 - 18:00', 350], ['18:00 - 19:00', 350], ['19:00 - 21:00', 200], ['20:30 - 21:30', 350], ['20:30 - 21:30', 350]] as const
-const sharedSlots = ['10:00 - 13:00', '13:00 - 16:00', '14:00 - 18:00']
+const sharedSlots = ['10:00 - 13:00', '13:00 - 17:00', '21:00 - 22:00']
 
 function feeLabel(cents: number) {
   return `${(cents / 100).toFixed(2)} €`
