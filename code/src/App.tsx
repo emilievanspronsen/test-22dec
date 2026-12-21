@@ -10,7 +10,7 @@ const assetPathPrefix = '/assets'
 const assets = {
   line: `${assetPathPrefix}/9dadeac0c036b6cf.svg`,
   dot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
-  separator: `${assetPathPrefix}/c9892319ab8b14c1.svg`,
+  separator: `${assetPathPrefix}/1b0cd60d5ab6e7c9.svg`,
   chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
 }
 
@@ -20,7 +20,7 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
     const [symbol, color] = {
       line: ['│', 'text-[#c9c6c3]'],
       dot: ['·', 'text-[#c9c6c3]'],
-      separator: ['–', 'text-[#5c5c5c]/95'],
+      separator: ['–', 'text-[#787570]/95'],
       chevron: ['›', 'text-[#c9c6c3]'],
     }[kind]
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{symbol}</span>
@@ -59,15 +59,13 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
   }
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: inset }}>
-      {/* Keep the fill aligned with the marks until the outer pill clips it. */}
+      {/* The slider clips the outer corners; availability gaps stay square. */}
       {Array.from({ length: gaps.length + 1 }, (_, index) => {
         const previous = gaps[index - 1]
         const next = gaps[index]
         return <span
           key={index}
           className="time-scale-fill"
-          data-before-gap={!!next}
-          data-after-gap={!!previous}
           style={{
             left: previous ? `max(${edge}, ${markPosition(previous.to)})` : edge,
             right: next ? `max(${edge}, 100% - ${markPosition(gapStartMark(next.from))})` : edge,
@@ -102,7 +100,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
 
 function TimeBadge({ value }: { value: string }) {
   return (
-    <span className="flex w-[70px] shrink-0 items-center justify-center rounded-xl bg-[#333] px-2 py-[7px] text-base leading-[normal] font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:w-[56px] max-[360px]:text-sm">
+    <span className="flex min-w-0 flex-1 items-center justify-center rounded-full bg-[#333] px-2 py-[7px] text-base leading-5 font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:text-sm">
       {value}
     </span>
   )
@@ -115,7 +113,7 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
       disabled={!visible}
       onClick={onClick}
-      className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-1 pl-[15px] select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+      className={`flex shrink-0 cursor-pointer items-center rounded-xl pr-4 pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
       <Mark kind="chevron" width={24} height={24} />
     </button>
@@ -324,7 +322,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
       const browsingGap = open && Math.round(position) !== step
       const panelId = `${id}-${title}`
       const availabilityId = gaps.length ? `${panelId}-availability` : undefined
-      return <section key={title} data-open={open} className="time-card rounded-[20px] border border-[#33333314] bg-white">
+      return <section key={title} data-open={open} className="time-card rounded-[20px] bg-white inset-ring inset-ring-[#33333314] data-[open=true]:shadow-[0_4px_16px_#33333314]">
         <h3>
           <button
             type="button"
@@ -333,13 +331,10 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
             aria-disabled={open}
             tabIndex={open ? -1 : 0}
             onClick={() => { if (!open) select(cursorAt(period.initial)) }}
-            className={`relative flex w-full items-center rounded-[20px] px-4 text-base leading-[normal] tracking-[-0.18px] min-[375px]:px-[23px] ${open ? "h-[63px] [font-family:'Inter:Semi_Bold',sans-serif] font-semibold" : "h-[62px] cursor-pointer [font-family:'Inter:Medium',sans-serif] font-medium hover:bg-[#fcfaf9]"}`}
+            className={`relative flex w-full items-center gap-3 rounded-[20px] px-6 text-base leading-5 tracking-[-0.18px] ${open ? "h-[45px] pt-5 [font-family:'Inter:Semi_Bold',sans-serif] font-semibold" : "cursor-pointer py-5 [font-family:'Inter:Medium',sans-serif] font-medium hover:bg-[#fcfaf9]"}`}
           >
-            {title}
-            <span aria-hidden="true" className={`overflow-hidden transition-[width,opacity] ${open ? 'w-0 opacity-0' : 'w-6 opacity-100'}`}>
-              <Mark kind="chevron" width={24} height={24} />
-            </span>
-            <span aria-hidden="true" className={`ml-auto flex shrink-0 items-center gap-1.5 transition-opacity duration-200 ${open ? 'opacity-100' : 'absolute right-[23px] opacity-0'}`}>
+            <span className="shrink-0">{title}</span>
+            <span aria-hidden="true" className={`ml-auto flex w-[159px] min-w-0 items-center gap-1.5 transition-opacity duration-200 ${open ? 'opacity-100' : 'absolute right-6 opacity-0'}`}>
               <TimeBadge value={start} />
               <Mark kind="separator" width={7} height={2} />
               <TimeBadge value={end} />
@@ -357,7 +352,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
           }}
         >
           <div className="overflow-hidden">
-            <div className="flex items-center pt-[13px] pb-[31px]">
+            <div className="flex py-7">
               <Chevron direction="left" visible={rulerPosition > 0} onClick={() => nudge(-1)} />
               <div
                 ref={open ? ruler : undefined}
@@ -373,10 +368,10 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[20px] bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full opacity-80 shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-[1.5px] border-[#33333314] opacity-80" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>

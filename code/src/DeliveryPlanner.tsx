@@ -382,6 +382,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
   useEffect(() => {
     const sheet = dialog.current
     sheet?.showModal()
+    // Keep the close handle's focus ring for keyboard navigation only.
+    sheet?.focus({ preventScroll: true })
     return () => sheet?.close()
   }, [])
   const selected = slot === null ? null : timeline.slotAt(slot)
@@ -401,7 +403,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
   const slotButton = (label: string, feeCents: number, className = '', radio = false) => <button type="button" className={`${panel} ${medium} flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-2xl px-[19px] text-left tracking-[-0.18px] hover:bg-[#fcfaf9] ${className}`} onClick={() => confirm(label, feeCents)}>
     {radio && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
     <span className="flex-1">{label}</span>
-    {feeCents > 0 && <span className={`${medium} flex shrink-0 items-center gap-2 rounded bg-[#f8f5f2] px-1.5 py-0.5 text-xs leading-[normal] text-[#5b534e]`}>
+    {feeCents > 0 && <span className={`${medium} flex shrink-0 items-center gap-2.5 rounded bg-[#f8f5f2] px-1.5 py-0.5 text-xs leading-[normal] tracking-normal text-[#5b534e]`}>
       {day === 0 && <Art file="019d6f12ce3f72df.svg" />}{feeLabel(feeCents)}
     </span>}
   </button>
@@ -410,14 +412,14 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
     aria-labelledby="planner-title"
     onCancel={(event) => { event.preventDefault(); onClose() }}
     onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
-    className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] backdrop:bg-black/35"
+    className={`fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] outline-none backdrop:bg-black/35 ${isTimePicker ? 'h-[calc(100dvh-max(24px,env(safe-area-inset-top)))]' : 'h-[calc(100dvh-max(48px,env(safe-area-inset-top)))]'}`}
   >
     <div className="flex h-full flex-col">
-      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-8' : 'h-11'}`}>
+      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-8' : 'h-9'}`}>
         <span className="h-1 w-12 rounded-full bg-[#c9c6c3] group-focus-visible:outline-2 group-focus-visible:outline-offset-2" />
       </button>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
-        <div aria-label="Liefertag" role="group" className={`flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] ${isTimePicker ? '' : 'pb-1'}`}>
+        <div aria-label="Liefertag" role="group" className="flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
           {days.map((label, index) => {
             if (isTimePicker && index === 0) return null
             const [weekday, date] = label.split('|')
@@ -433,22 +435,22 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
             </button>
           })}
         </div>
-        <div className={isTimePicker ? 'mx-auto mt-4 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
-          <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
+        <div className={`mx-auto h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0 ${isTimePicker ? 'mt-5' : 'mt-6'}`}>
+          <Art file="a5d2ad5a0c8be2d9.svg" className="-translate-y-px" />
         </div>
         <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
         {/* Allow the day strip to scroll out even when all slots fit on screen. */}
         <div key={day} aria-busy={loading} className="min-h-full">
-          <header className={`px-4 pb-6 text-center ${isTimePicker ? 'pt-4' : 'pt-8'}`}>
-            <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
+          <header className={`px-4 text-center ${day === 0 ? 'py-6' : 'py-5'}`}>
+            <h2 id="planner-title" className={`${semibold} text-[20px] leading-6 tracking-[-0.33px]`}>
               {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
             </h2>
-            <p className={`mt-1 ${isTimePicker ? 'text-[16px] leading-[21px] tracking-[-0.18px] text-[#787570]' : 'text-sm text-[#5b534e]'}`}>
+            <p className={`mt-1 text-sm leading-[19px] tracking-[-0.09px] ${isTimePicker ? 'text-[#787570]' : 'pb-1 text-[#5b534e]'}`}>
               {isTimePicker ? 'Am Vortag erhältst du ein 20-Min-Zeitfenster' : 'Am Vortag erhältst du ein 20-Minuten-Zeitfenster'}
             </p>
           </header>
           {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
-            {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
+            {[0, 1, 2].map(index => <div key={index} className={`rounded-[20px] bg-[#f0f0f0] ${isTimePicker ? 'h-[60px]' : 'h-16'}`} />)}
           </div> : isTimePicker ? <div className="px-4 pb-4 motion-safe:animate-[planner-dissolve_140ms_ease-out] min-[360px]:px-6">
             <Picker key={timeline.hours} timeline={timeline} value={slot} onChange={setSlot} />
             {selected && <button
@@ -456,33 +458,37 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               role="switch"
               aria-checked={oneHour}
               onClick={toggleDuration}
-              className={`${medium} mt-3 flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
+              className={`${medium} mt-3 flex min-h-[42px] w-full cursor-pointer items-center gap-4 rounded-[20px] py-1.5 pr-2 pl-0.5 text-left leading-[normal]`}
             >
-              <span aria-hidden="true" className={`relative h-7 w-[50.4px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331a]'}`}>
-                <span className={`absolute top-[2.8px] left-[2.8px] size-[22.4px] rounded-full bg-white shadow-[0_2.8px_5.6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
+              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#3f7326]' : 'bg-[#3333331a]'}`}>
+                <span className={`absolute top-[3px] left-[3px] size-6 rounded-full bg-white shadow-[0_3px_6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
                 <span className="ml-auto shrink-0 pt-0.5 text-right text-[12px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
               </span>
             </button>}
-          </div> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
-            <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
+          </div> : day === 0 ? <div className="flex flex-col gap-6 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
+            <div className={`${panel} flex min-h-[60px] items-center gap-2 rounded-xl px-[11px] text-sm tracking-[-0.09px]`}>
               <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
               Neu: Lieferung am selben Tag
             </div>
-            {slotButton('20:00 - 22:00', 0, '', true)}
-            {slotButton('21:00 - 22:00', 200, '', true)}
-          </div> : <div className="px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
-            <section className="space-y-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
-              <div className="flex items-end justify-between gap-2 px-2">
-                <h3 className={`${medium} mb-1 text-[14px] tracking-[-0.09px] text-[#5b534e]`}>Gemeinsam schlau planen</h3>
-                <Art file="8109c38180dab36e.png" className="h-[50px] w-[80px] object-cover" />
+            <div className="flex flex-col gap-1.5">
+              {slotButton('20:00 - 22:00', 0, '', true)}
+              {slotButton('21:00 - 22:00', 200, '', true)}
+            </div>
+          </div> : <div className="flex flex-col gap-3 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
+            <section className="flex flex-col gap-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
+              <div className="flex items-end gap-3 pr-2">
+                <h3 className={`${medium} flex-1 px-2 pb-1 text-sm leading-[17px] tracking-[-0.09px] text-[#5b534e]`}>Gemeinsam schlau planen</h3>
+                <div className="h-[50px] w-[81.25px] shrink-0 overflow-hidden">
+                  <Art file="8109c38180dab36e.png" className="h-full w-[80.38px] -translate-x-[0.255px] object-cover" />
+                </div>
               </div>
               {sharedSlots.map((slot) => <div key={slot}>{slotButton(slot, 0, 'rounded-xl shadow-[0_2px_16px_#00000008]')}</div>)}
             </section>
-            <section className="space-y-2 px-2 pt-8">
-              <h3 className={`${medium} px-2 text-sm text-[#5b534e]`}>Alle Zeitfenster</h3>
+            <section className="flex flex-col gap-2 p-2">
+              <h3 className={`${medium} px-2 pt-4 pb-1 text-sm leading-[17px] tracking-[-0.09px] text-[#5b534e]`}>Alle Zeitfenster</h3>
               {fixedSlots.map(([slot, cost], index) => <div key={`${slot}-${index}`}>{slotButton(slot, cost, 'shadow-[0_2px_16px_#00000008]')}</div>)}
             </section>
           </div>}
