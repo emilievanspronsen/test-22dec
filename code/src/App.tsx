@@ -373,7 +373,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
                 className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full opacity-80 shadow-[inset_0_4px_4px_#f8f5f2,inset_0_2px_8px_#00000012]" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-[#33333314] opacity-80" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
