@@ -474,8 +474,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               Neu: Lieferung am selben Tag
             </div>
             <div className="flex flex-col gap-1.5">
-              {slotButton('20:00 - 22:00', 0, '', true)}
-              {slotButton('21:00 - 22:00', 200, '', true)}
+              {slotButton('20:00 - 22:00', 400, '', true)}
+              {slotButton('21:00 - 22:00', 350, '', true)}
             </div>
           </div> : <div className="flex flex-col gap-3 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
             <section className="flex flex-col gap-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
