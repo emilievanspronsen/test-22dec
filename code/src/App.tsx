@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { DeliveryPlanner } from './DeliveryPlanner'
 import type { PickerProps } from './DeliveryPlanner'
-import { advanceCursor, cursorAt, cursorAtRuler, periods, rulerEnd, slotAt, stepsPerHour, timeAt, windowSteps } from './slots'
+import { stepsPerHour, timeAt } from './slots'
 import type { Cursor, Period } from './slots'
 
 const assetPathPrefix = '/assets'
@@ -10,7 +10,7 @@ const assetPathPrefix = '/assets'
 const assets = {
   line: `${assetPathPrefix}/9dadeac0c036b6cf.svg`,
   dot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
-  separator: `${assetPathPrefix}/6567dbaeb7cb7581.svg`,
+  separator: `${assetPathPrefix}/c9892319ab8b14c1.svg`,
   chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
 }
 
@@ -48,7 +48,7 @@ function gapStartMark(step: number) {
 }
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
-  const { firstHour, totalSteps, gaps } = period
+  const { firstHour, totalSteps, gaps, windowSteps } = period
   // A tick can sit nearer the rounded edge than a full hour label.
   const inset = atPosition(edgeInsets, position)
   const edge = `${-inset}px`
@@ -138,7 +138,8 @@ function playRulerTick(hour: boolean, label: HTMLLabelElement | null) {
   }
 }
 
-function TimePicker({ value, onChange }: PickerProps) {
+function TimePicker({ value, onChange, timeline }: PickerProps) {
+  const { advanceCursor, cursorAt, cursorAtRuler, periods, rulerEnd, slotAt, windowSteps } = timeline
   const id = useId()
   const stack = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
@@ -153,8 +154,12 @@ function TimePicker({ value, onChange }: PickerProps) {
   const hapticSwitch = useRef<HTMLLabelElement>(null)
   const tick = value === null ? null : Math.round(rulerPosition)
   const previousTick = useRef(tick)
+  const previousPeriod = useRef(active)
 
   useLayoutEffect(() => {
+    // Keep focus on the duration switch when it replaces the timeline.
+    if (previousPeriod.current === active) return
+    previousPeriod.current = active
     ruler.current?.focus({ preventScroll: true })
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       ruler.current?.closest('section')?.scrollIntoView({ block: 'nearest' })
@@ -168,7 +173,7 @@ function TimePicker({ value, onChange }: PickerProps) {
     // In a gap the selected window can jump while the ruler keeps moving.
     if (cursorAt(selection).position !== tick) return
     return playRulerTick(slotAt(selection).step % stepsPerHour === 0, hapticSwitch.current)
-  }, [tick, selection])
+  }, [tick, selection, cursorAt, slotAt])
 
   const show = useCallback((cursor: Cursor) => {
     setPreview(cursor)
@@ -207,7 +212,7 @@ function TimePicker({ value, onChange }: PickerProps) {
       animation.current = { frame: requestAnimationFrame(move), target }
     }
     animation.current = { frame: requestAnimationFrame(move), target }
-  }, [cancelMotion, show])
+  }, [cancelMotion, show, cursorAtRuler, slotAt])
 
   useEffect(() => {
     const element = stack.current
@@ -232,7 +237,7 @@ function TimePicker({ value, onChange }: PickerProps) {
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
-  }, [value, rulerPosition, selection, cancelMotion, settle, show])
+  }, [value, rulerPosition, selection, cancelMotion, settle, show, advanceCursor, cursorAtRuler, windowSteps])
 
   function beginDrag(event: PointerEvent<HTMLDivElement>) {
     if (value === null || !event.isPrimary || event.button !== 0 || drag.current) return
@@ -302,7 +307,7 @@ function TimePicker({ value, onChange }: PickerProps) {
 
   return <div
     ref={stack}
-    className="space-y-3 px-4 pb-4 [overflow-anchor:none] motion-safe:animate-[planner-dissolve_140ms_ease-out] min-[360px]:px-6"
+    className="space-y-3 [overflow-anchor:none]"
     onPointerMove={moveDrag}
     onPointerUp={endDrag}
     onPointerCancel={endDrag}
@@ -358,7 +363,7 @@ function TimePicker({ value, onChange }: PickerProps) {
                 ref={open ? ruler : undefined}
                 role="slider"
                 tabIndex={open ? 0 : -1}
-                aria-label={`${title}: Zeitfenster von zwei Stunden wählen`}
+                aria-label={`${title}: Zeitfenster von ${timeline.hours === 1 ? 'einer Stunde' : 'zwei Stunden'} wählen`}
                 aria-describedby={availabilityId}
                 aria-valuemin={0}
                 aria-valuemax={rulerEnd}
