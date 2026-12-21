@@ -460,9 +460,9 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               onClick={toggleDuration}
               className={`${medium} mt-3 flex min-h-[42px] w-full cursor-pointer items-center gap-4 rounded-[20px] py-1.5 pr-2 pl-0.5 text-left leading-[normal]`}
             >
-              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#5b534e]' : 'bg-[#3333331f]'}`}>
+              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#5b534e]' : 'bg-[#33333314]'}`}>
                 <span className={`absolute top-[3px] left-[3px] grid size-6 place-items-center rounded-full bg-white shadow-[0_3px_6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`}>
-                  {!oneHour && <Art file="/assets/aa40e1687febbfd9.svg" className="-rotate-45" />}
+                  {!oneHour && <Art file="/assets/7c84155a4caf5619.svg" className="-rotate-45" />}
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
