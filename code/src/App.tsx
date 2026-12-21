@@ -59,15 +59,13 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
   }
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: inset }}>
-      {/* Keep the fill aligned with the marks until the outer pill clips it. */}
+      {/* The slider clips the outer corners; availability gaps stay square. */}
       {Array.from({ length: gaps.length + 1 }, (_, index) => {
         const previous = gaps[index - 1]
         const next = gaps[index]
         return <span
           key={index}
           className="time-scale-fill"
-          data-before-gap={!!next}
-          data-after-gap={!!previous}
           style={{
             left: previous ? `max(${edge}, ${markPosition(previous.to)})` : edge,
             right: next ? `max(${edge}, 100% - ${markPosition(gapStartMark(next.from))})` : edge,
@@ -115,7 +113,7 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
       disabled={!visible}
       onClick={onClick}
-      className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-1 pl-4 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+      className={`flex shrink-0 cursor-pointer items-center rounded-xl pr-1 pl-4 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
       <Mark kind="chevron" width={24} height={24} />
     </button>
@@ -354,7 +352,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
           }}
         >
           <div className="overflow-hidden">
-            <div className="flex items-center py-8">
+            <div className="flex py-7">
               <Chevron direction="left" visible={rulerPosition > 0} onClick={() => nudge(-1)} />
               <div
                 ref={open ? ruler : undefined}
@@ -370,10 +368,10 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
                   : `${start}–${end}`}
                 onKeyDown={onKeyDown}
                 onPointerDown={beginDrag}
-                className={`relative isolate h-12 min-w-0 flex-1 touch-pan-y overflow-hidden rounded-full bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[20px] bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-[#33333314] opacity-80" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-[1.5px] border-[#33333314] opacity-80" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>

@@ -112,19 +112,8 @@
 .time-scale-fill {
   position: absolute;
   inset-block: 0;
-  border-radius: 24px;
-  background: #f8f5f2;
+  background: #fcfaf9;
   opacity: 0.8;
-}
-
-.time-scale-fill[data-before-gap='true'] {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.time-scale-fill[data-after-gap='true'] {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
 }
 
 @layer base {
