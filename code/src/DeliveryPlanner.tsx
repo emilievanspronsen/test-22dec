@@ -435,22 +435,22 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
             </button>
           })}
         </div>
-        <div className={isTimePicker ? 'mx-auto mt-4 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
+        <div className={isTimePicker ? 'mx-auto mt-5 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
           <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
         </div>
         <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
         {/* Allow the day strip to scroll out even when all slots fit on screen. */}
         <div key={day} aria-busy={loading} className="min-h-full">
-          <header className={`px-4 pb-6 text-center ${isTimePicker ? 'pt-4' : 'pt-8'}`}>
+          <header className={`px-4 text-center ${isTimePicker ? 'py-5' : 'pt-8 pb-6'}`}>
             <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
               {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
             </h2>
-            <p className={`mt-1 ${isTimePicker ? 'text-[16px] leading-[21px] tracking-[-0.18px] text-[#787570]' : 'text-sm text-[#5b534e]'}`}>
+            <p className={`mt-1 text-sm ${isTimePicker ? 'leading-[19px] tracking-[-0.09px] text-[#787570]' : 'text-[#5b534e]'}`}>
               {isTimePicker ? 'Am Vortag erhältst du ein 20-Min-Zeitfenster' : 'Am Vortag erhältst du ein 20-Minuten-Zeitfenster'}
             </p>
           </header>
           {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
-            {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
+            {[0, 1, 2].map(index => <div key={index} className={`rounded-[20px] bg-[#f0f0f0] ${isTimePicker ? 'h-[60px]' : 'h-16'}`} />)}
           </div> : isTimePicker ? <div className="px-4 pb-4 motion-safe:animate-[planner-dissolve_140ms_ease-out] min-[360px]:px-6">
             <Picker key={timeline.hours} timeline={timeline} value={slot} onChange={setSlot} />
             {selected && <button
@@ -458,10 +458,10 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               role="switch"
               aria-checked={oneHour}
               onClick={toggleDuration}
-              className={`${medium} mt-3 flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
+              className={`${medium} mt-3 flex min-h-[42px] w-full cursor-pointer items-center gap-4 rounded-[20px] py-1.5 pr-2 pl-0.5 text-left leading-[normal]`}
             >
-              <span aria-hidden="true" className={`relative h-7 w-[50.4px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331a]'}`}>
-                <span className={`absolute top-[2.8px] left-[2.8px] size-[22.4px] rounded-full bg-white shadow-[0_2.8px_5.6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
+              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331a]'}`}>
+                <span className={`absolute top-[3px] left-[3px] size-6 rounded-full bg-white shadow-[0_3px_6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>

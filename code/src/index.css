@@ -96,10 +96,6 @@
   transition: box-shadow 280ms ease;
 }
 
-.time-card[data-open='true'] {
-  box-shadow: 0 4px 16px #33333314;
-}
-
 .time-card-body {
   display: grid;
   grid-template-rows: 0fr;
