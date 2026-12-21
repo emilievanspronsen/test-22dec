@@ -113,7 +113,7 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       aria-label={direction === 'left' ? 'Früheres Zeitfenster' : 'Späteres Zeitfenster'}
       disabled={!visible}
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center rounded-xl pr-1 pl-4 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
+      className={`flex shrink-0 cursor-pointer items-center rounded-xl pr-4 pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
       <Mark kind="chevron" width={24} height={24} />
     </button>
