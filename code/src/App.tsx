@@ -13,14 +13,21 @@ const assets = {
   unavailableDot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
   separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
   chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
+  rulerChevron: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
 }
 
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
-    const fallback = { line: '│', dot: '·', unavailableDot: '·', separator: '–', chevron: '›' }
-    const color = kind === 'dot' ? 'text-[#787570]/80' : kind === 'chevron' || kind === 'unavailableDot' ? 'text-[#c9c6c3]' : 'text-[#5b534e]'
-    return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{fallback[kind]}</span>
+    const [symbol, color] = {
+      line: ['│', 'text-[#5b534e]'],
+      dot: ['·', 'text-[#787570]/80'],
+      unavailableDot: ['·', 'text-[#c9c6c3]'],
+      separator: ['–', 'text-[#5b534e]'],
+      chevron: ['›', 'text-[#c9c6c3]'],
+      rulerChevron: ['›', 'text-[#787570]'],
+    }[kind]
+    return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{symbol}</span>
   }
   return <img alt="" draggable={false} className={`block shrink-0 ${kind === 'dot' ? 'opacity-80' : ''}`} src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
 }
@@ -106,7 +113,7 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       onClick={onClick}
       className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-[15px] pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
-      <Mark kind="chevron" width={24} height={24} />
+      <Mark kind="rulerChevron" width={24} height={24} />
     </button>
   )
 }
