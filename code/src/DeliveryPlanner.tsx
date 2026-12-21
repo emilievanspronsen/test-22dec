@@ -382,6 +382,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
   useEffect(() => {
     const sheet = dialog.current
     sheet?.showModal()
+    // Keep the close handle's focus ring for keyboard navigation only.
+    sheet?.focus({ preventScroll: true })
     return () => sheet?.close()
   }, [])
   const selected = slot === null ? null : timeline.slotAt(slot)
@@ -410,7 +412,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
     aria-labelledby="planner-title"
     onCancel={(event) => { event.preventDefault(); onClose() }}
     onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
-    className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] backdrop:bg-black/35"
+    className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] outline-none backdrop:bg-black/35"
   >
     <div className="flex h-full flex-col">
       <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-8' : 'h-11'}`}>
