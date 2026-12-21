@@ -112,7 +112,7 @@
 .time-scale-fill {
   position: absolute;
   inset-block: 0;
-  background: #f8f5f2;
+  background: #fcfaf9;
 }
 
 @layer base {
