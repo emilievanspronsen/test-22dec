@@ -82,7 +82,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: markPosition(step), opacity: opacity * (unavailable ? 1 : 0.8) }}
+            style={{ left: markPosition(step), opacity }}
           >
             {step % stepsPerHour === 0 ? (
               <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333]'}`}>
@@ -371,7 +371,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
                 className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[20px] bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[#33333314] opacity-80" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[#33333314]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>
