@@ -99,7 +99,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
 
 function TimeBadge({ value }: { value: string }) {
   return (
-    <span className="flex w-16 min-w-0 items-center justify-center rounded-xl bg-[#295813] px-2 py-[7px] text-base leading-5 font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:text-sm">
+    <span className="flex w-16 min-w-0 items-center justify-center rounded-xl bg-[#333] px-2 py-[7px] text-base leading-5 font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:text-sm">
       {value}
     </span>
   )
