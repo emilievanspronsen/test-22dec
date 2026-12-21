@@ -470,7 +470,7 @@ export function DeliveryPlanner({ Picker }: { Picker: ComponentType<PickerProps>
       </main>}
     {sheet && <PlannerSheet scenario={scenario} day={day} slot={slot} onDay={(next) => { setDay(next); setSlot(null) }} onSlot={setSlot} onClose={() => setSheet(false)} onConfirm={(time) => {
       const [shortDay, date] = days[day].split('|')
-      setSelection({ weekday: weekdays[shortDay], date: date.replace(/\.$/, ''), time })
+      setSelection({ weekday: weekdays[shortDay], date, time })
       setSheet(false)
       setScreen('detail')
     }} Picker={Picker} />}
