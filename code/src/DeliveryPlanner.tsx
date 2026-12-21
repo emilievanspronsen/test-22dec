@@ -466,8 +466,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
-                <span className="ml-auto shrink-0 pt-0.5 text-right text-[14px] tracking-[-0.09px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
+                <span className="text-[14px] tracking-[-0.09px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
+                <span className="ml-auto shrink-0 pt-px text-right text-[12px] tracking-[0.01px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
               </span>
             </button>}
           </div> : day === 0 ? <div className="flex flex-col gap-6 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
