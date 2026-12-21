@@ -453,14 +453,14 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               role="switch"
               aria-checked={oneHour}
               onClick={toggleDuration}
-              className={`${medium} mt-3 flex min-h-[54px] w-full cursor-pointer items-center gap-4 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
+              className={`${medium} mt-3 flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
             >
-              <span className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
-                <span className="shrink-0 pt-0.5 text-[12px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
+              <span aria-hidden="true" className={`relative h-7 w-[50.4px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331a]'}`}>
+                <span className={`absolute top-[2.8px] left-[2.8px] size-[22.4px] rounded-full bg-white shadow-[0_2.8px_5.6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
               </span>
-              <span aria-hidden="true" className={`relative h-6 w-[43.2px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331f]'}`}>
-                <span className={`absolute top-[2.4px] left-[2.4px] size-[19.2px] rounded-full bg-white shadow-[0_2.4px_4.8px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
+                <span className="ml-auto shrink-0 pt-0.5 text-right text-[12px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
               </span>
             </button>}
           </div> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
