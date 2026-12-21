@@ -8,28 +8,24 @@ import type { Cursor, Period } from './slots'
 const assetPathPrefix = '/assets'
 
 const assets = {
-  line: `${assetPathPrefix}/6dda41be21ddaf5e.svg`,
-  dot: `${assetPathPrefix}/bed653bb65fe2466.svg`,
-  unavailableDot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
-  separator: `${assetPathPrefix}/e247141e685dfdd6.svg`,
+  line: `${assetPathPrefix}/9dadeac0c036b6cf.svg`,
+  dot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
+  separator: `${assetPathPrefix}/6567dbaeb7cb7581.svg`,
   chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
-  rulerChevron: `${assetPathPrefix}/e429a0bedef7c2f3.svg`,
 }
 
 function Mark({ kind, width, height }: { kind: keyof typeof assets; width: number; height: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
     const [symbol, color] = {
-      line: ['│', 'text-[#5b534e]'],
-      dot: ['·', 'text-[#787570]/80'],
-      unavailableDot: ['·', 'text-[#c9c6c3]'],
-      separator: ['–', 'text-[#5b534e]'],
+      line: ['│', 'text-[#c9c6c3]'],
+      dot: ['·', 'text-[#c9c6c3]'],
+      separator: ['–', 'text-[#5c5c5c]/95'],
       chevron: ['›', 'text-[#c9c6c3]'],
-      rulerChevron: ['›', 'text-[#787570]'],
     }[kind]
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{symbol}</span>
   }
-  return <img alt="" draggable={false} className={`block shrink-0 ${kind === 'dot' ? 'opacity-80' : ''}`} src={assets[kind]} width={width} height={height} onError={() => setFailed(true)} />
+  return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} style={{ width, height }} onError={() => setFailed(true)} />
 }
 
 // Size the rail for the widest hour at both ends, regardless of which marks
@@ -80,15 +76,15 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: markPosition(step), opacity }}
+            style={{ left: markPosition(step), opacity: opacity * (unavailable ? 1 : 0.8) }}
           >
             {step % stepsPerHour === 0 ? (
-              <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333] opacity-80'}`}>
+              <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333]'}`}>
                 {timeAt(step, firstHour)}
               </span>
             ) : step % 2 === 0
-              ? <Mark kind={unavailable ? 'unavailableDot' : 'dot'} width={dotWidth} height={dotWidth} />
-              : <Mark kind="line" width={1} height={8} />}
+              ? <Mark kind="dot" width={dotWidth} height={dotWidth} />
+              : <Mark kind="line" width={1.5} height={8} />}
           </span>
         })}
       </div>
@@ -98,7 +94,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
 
 function TimeBadge({ value, morning }: { value: string; morning: boolean }) {
   return (
-    <span className={`w-[54px] rounded-full bg-[#333] py-[7px] text-center text-sm leading-[normal] font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] min-[360px]:text-base ${morning ? 'min-[360px]:w-[76px] min-[360px]:last:w-20 min-[360px]:leading-5' : 'min-[360px]:w-16 min-[400px]:w-[76px]'}`}>
+    <span className={`w-[54px] rounded-xl bg-[#333] py-[7px] text-center text-sm leading-[normal] font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] min-[360px]:text-base ${morning ? 'min-[360px]:w-[76px] min-[360px]:last:w-20 min-[360px]:leading-5' : 'min-[360px]:w-16 min-[400px]:w-[76px]'}`}>
       {morning ? value.padStart(5, '0') : value}
     </span>
   )
@@ -113,9 +109,25 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
       onClick={onClick}
       className={`flex h-12 shrink-0 cursor-pointer items-center rounded-xl pr-[15px] pl-1 select-none disabled:invisible ${direction === 'left' ? 'rotate-180' : ''}`}
     >
-      <Mark kind="rulerChevron" width={24} height={24} />
+      <Mark kind="chevron" width={24} height={24} />
     </button>
   )
+}
+
+function playRulerTick(hour: boolean, label: HTMLLabelElement | null) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(hour ? 12 : 5)
+    return
+  }
+
+  // Safari's native switch has a fixed pulse. Cluster two pulses for an hour.
+  if (!label?.control || !('switch' in label.control)) return
+  label.click()
+  if (hour) {
+    const accent = window.setTimeout(() => label.click(), 24)
+    return () => window.clearTimeout(accent)
+  }
 }
 
 function TimePicker({ value, onChange }: PickerProps) {
@@ -130,7 +142,9 @@ function TimePicker({ value, onChange }: PickerProps) {
   const current = preview ?? cursorAt(value ?? 0)
   const { position: rulerPosition, selection } = current
   const active = value === null ? null : slotAt(selection).period
-  const previous = useRef(value)
+  const hapticSwitch = useRef<HTMLLabelElement>(null)
+  const tick = value === null ? null : Math.round(rulerPosition)
+  const previousTick = useRef(tick)
 
   useLayoutEffect(() => {
     ruler.current?.focus({ preventScroll: true })
@@ -139,12 +153,14 @@ function TimePicker({ value, onChange }: PickerProps) {
     }
   }, [active])
 
-  useEffect(() => {
-    if (previous.current !== null && previous.current !== value && navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      navigator.vibrate(7)
-    }
-    previous.current = value
-  }, [value])
+  useLayoutEffect(() => {
+    const previous = previousTick.current
+    previousTick.current = tick
+    if (previous === null || tick === null || previous === tick) return
+    // In a gap the selected window can jump while the ruler keeps moving.
+    if (cursorAt(selection).position !== tick) return
+    return playRulerTick(slotAt(selection).step % stepsPerHour === 0, hapticSwitch.current)
+  }, [tick, selection])
 
   const show = useCallback((cursor: Cursor) => {
     setPreview(cursor)
@@ -242,6 +258,7 @@ function TimePicker({ value, onChange }: PickerProps) {
   function select(cursor: Cursor) {
     if (drag.current) return
     cancelMotion()
+    previousTick.current = Math.round(cursor.position)
     show(cursor)
   }
 
@@ -283,6 +300,9 @@ function TimePicker({ value, onChange }: PickerProps) {
     onPointerCancel={endDrag}
     onLostPointerCapture={endDrag}
   >
+    <label hidden ref={hapticSwitch}>
+      <input type="checkbox" tabIndex={-1} ref={input => input?.setAttribute('switch', '')} />
+    </label>
     {periods.map((period) => {
       const { title, first, last, gaps, rulerOffset, totalSteps } = period
       const open = active === period

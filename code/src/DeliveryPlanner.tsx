@@ -7,28 +7,32 @@ export type PickerProps = {
   onChange: (position: number) => void
 }
 
-type Screen = 'start' | 'discover' | 'orders' | 'basket' | 'end'
+type Screen = 'start' | 'discover' | 'orders' | 'basket' | 'detail' | 'end'
+type DeliverySlot = { weekday: string; date: string; time: string }
+const weekdays: Record<string, string> = {
+  Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag', Sa: 'Samstag',
+}
 const days = ['Di|22 Dez.', 'Mi|23 Dez.', 'Do|24 Dez.', 'Fr|25 Dez.', 'Sa|26 Dez.', 'Mo|28 Dez.', 'Di|29 Dez.', 'Mi|30 Dez.', 'Do|31 Dez.', 'Fr|1 Jan.', 'Sa|2 Jan.', 'Mo|4 Jan.', 'Di|5 Jan.', 'Mi|6 Jan.', 'Do|7 Jan.', 'Fr|8 Jan.', 'Sa|9 Jan.', 'Mo|11 Jan.', 'Di|12 Jan.', 'Mi|13 Jan.', 'Do|14 Jan.', 'Fr|15 Jan.', 'Sa|16 Jan.', 'Mo|18 Jan.', 'Di|19 Jan.', 'Mi|20 Jan.', 'Do|21 Jan.', 'Fr|22 Jan.', 'Sa|23 Jan.']
 const fixedSlots = [['7:00 - 8:00', '3.50 €'], ['8:00 - 10:00', '2.00 €'], ['15:00 - 17:00', '2.00 €'], ['17:00 - 18:00', '3.50 €'], ['18:00 - 19:00', '3.50 €'], ['19:00 - 21:00', '2.00 €'], ['20:30 - 21:30', '3.50 €'], ['20:30 - 21:30', '3.50 €']]
 const sharedSlots = ['10:00 - 13:00', '13:00 - 16:00', '14:00 - 18:00']
-const basket = [
-  ['5b249979e548ab84', 'Bananen', '1.34', '1 kilo', '#e7ecd7', '1.49'],
-  ['04b054831489f8b4', 'Paprika rot', '1.43', '500g', '#e7ecd7'],
-  ['fdec142df7ad4b44', 'Salatgurke', '1.16', '1 Stück mind. 300g', '#e7ecd7'],
-  ['dac9fcb519bc6391', 'Zucchini', '0.71', '1 Stück', '#e7ecd7'],
-  ['a056226c591bc745', 'Fettarme H-Milch 1,5 %', '0.85', '1L', '#e3eeee'],
-  ['7840d90a301e0d2e', 'Deutsche Markenbutter', '1.05', '250g', '#e3eeee'],
-  ['5ad446cb1c55389b', 'Mozzarella 45 %', '0.85', '125g', '#e3eeee'],
-  ['0395b676cd3c9983', 'Fruchtquark Erdbeere Schoko', '0.89', '10er Pack', '#e3eeee'],
-  ['e3a9b47f210cf007', 'Fruchtquark Zabaione Schoko', '0.89', '10er Pack', '#e3eeee'],
-  ['7840d90a301e0d2e', 'Speisequark 20%', '0.69', '250g', '#e3eeee'],
-  ['ddbf6985fdf18410', 'Skyr Natur', '2.99', 'Edeka Herzstücke · 1 kg', '#e3eeee'],
-  ['d1abc3bf7b5d1d18', 'Eier Freilandhaltung', '2.99', '10er Pack', '#e3eeee'],
-  ['58d58c1380982d66', 'Lotus Sandwich', '3.69', '4x80ml', '#f0e8dd', '3.99'],
-  ['3d056389ee3e8ef0', 'Passata Rustica Classica', '1.99', '690g', '#f0e8dd'],
-  ['038b93f710a867f0', 'Color Pulver Tiefenrein', '21.99', '72 WL', '#ebe9e5', '26.99'],
-  ['84b89da358415f4a', 'Nesquik Duo Cereals', '3.99', '325g', '#f0e8dd'],
-  ['b120ffba94807f26', 'Zahnpasta Komplett Extra Frisch', '1.69', '75ml', '#ebe9e5'],
+const basket: [file: string, name: string, price: string, size: string, color: string, detailCrop: string, oldPrice?: string, strike?: string][] = [
+  ['5b249979e548ab84', 'Bananen', '1.34', '1 kilo', '#e7ecd7', 'size-full object-cover', '1.49', 'a9a5decb28cca840'],
+  ['04b054831489f8b4', 'Paprika rot', '1.43', '500g', '#e7ecd7', 'size-full object-cover'],
+  ['fdec142df7ad4b44', 'Salatgurke', '1.16', '1 Stück mind. 300g', '#e7ecd7', 'size-full object-contain'],
+  ['dac9fcb519bc6391', 'Zucchini', '0.71', '1 Stück', '#e7ecd7', 'size-full object-cover'],
+  ['a056226c591bc745', 'Fettarme H-Milch 1,5 %', '0.85', '1L', '#e3eeee', 'left-[10.67%] top-[10.08%] size-[81.23%]'],
+  ['7840d90a301e0d2e', 'Deutsche Markenbutter', '1.05', '250g', '#e3eeee', 'left-[12.25%] top-[21.35%] h-[57.16%] w-[76.21%]'],
+  ['5ad446cb1c55389b', 'Mozzarella 45 %', '0.85', '125g', '#e3eeee', 'size-full object-cover'],
+  ['0395b676cd3c9983', 'Fruchtquark Erdbeere Schoko', '0.89', '10er Pack', '#e3eeee', 'left-[16.6%] top-[16.47%] size-[66.01%]'],
+  ['e3a9b47f210cf007', 'Fruchtquark Zabaione Schoko', '0.89', '10er Pack', '#e3eeee', 'left-[16.6%] top-[16.84%] size-[67.1%]'],
+  ['7840d90a301e0d2e', 'Speisequark 20%', '0.69', '250g', '#e3eeee', 'left-[13.04%] top-[22.28%] h-[55.43%] w-[73.91%]'],
+  ['ddbf6985fdf18410', 'Skyr Natur', '2.99', 'Edeka Herzstücke · 1 kg', '#e3eeee', 'left-[6.58%] top-[6.52%] size-[86.56%]'],
+  ['d1abc3bf7b5d1d18', 'Eier Freilandhaltung', '2.99', '10er Pack', '#e3eeee', 'size-full object-cover'],
+  ['58d58c1380982d66', 'Lotus Sandwich', '3.69', '4x80ml', '#f0e8dd', 'left-[11.55%] top-[11.96%] size-[76.74%]', '3.99', '8b52676fdac048e0'],
+  ['3d056389ee3e8ef0', 'Passata Rustica Classica', '1.99', '690g', '#f0e8dd', 'left-[8.67%] top-[9.63%] size-[80.46%]'],
+  ['038b93f710a867f0', 'Color Pulver Tiefenrein', '21.99', '72 WL', '#ebe9e5', 'left-[8.67%] top-[9.63%] size-[80.46%]', '26.99', '7bdfecd00c3a4da3'],
+  ['84b89da358415f4a', 'Nesquik Duo Cereals', '3.99', '325g', '#f0e8dd', 'left-[20.69%] top-[10.58%] h-[79.27%] w-[57.6%]'],
+  ['b120ffba94807f26', 'Zahnpasta Komplett Extra Frisch', '1.69', '75ml', '#ebe9e5', 'left-[6.41%] top-[6.41%] size-[86.33%]'],
 ]
 const overviewImages = [
   ['fdec142df7ad4b44', '#e7ecd7', 'size-full object-contain'],
@@ -67,8 +71,8 @@ function Art({ file, className = '', alt = '', fallback = '·' }: { file: string
     : <img className={`block shrink-0 ${className}`} src={file.startsWith('/') ? file : `/planner/${file}`} alt={alt} draggable={false} onError={() => setFailed(true)} />
 }
 
-function Footer({ screen, onPage, scenario }: { screen: Screen; onPage: (screen: Screen) => void; scenario: number }) {
-  return <nav aria-label="Hauptnavigation" className="sticky bottom-0 z-10 mt-auto shrink-0 border-t border-[#f8f5f2] bg-white px-2 pb-3">
+function Footer({ screen, onPage, scenario, weekday }: { screen: Screen; onPage: (screen: Screen) => void; scenario: number; weekday?: string }) {
+  return <nav aria-label="Hauptnavigation" className="sticky bottom-0 z-10 mt-auto shrink-0 bg-white px-2 pb-[max(28px,env(safe-area-inset-bottom,0px))] shadow-[inset_0_1px_0_#f8f5f2]">
     <ul className="mx-auto grid max-w-2xl grid-cols-5">
       {tabs.map(([label, home, other], index) => {
         const active = screen === 'discover' ? index === 0 : index === 4
@@ -77,9 +81,9 @@ function Footer({ screen, onPage, scenario }: { screen: Screen; onPage: (screen:
             <Art key={screen} file={`${screen === 'discover' && index !== 0 ? home : screen === 'discover' ? other : index === 0 ? home : other}.svg`} className="size-8" />
             {index === 4 && <span className={`absolute -right-3 top-1 rounded-full bg-[#e1171e] px-1 text-[10px] leading-[14px] text-white ${medium}`}>{screen === 'basket' && scenario === 1 ? 18 : 34}</span>}
           </span>
-          <span className={`${medium} text-[10px] tracking-[0.1px]`}>{label}</span>
+          <span className={`${medium} text-[10px] leading-3 tracking-[0.1px]`}>{index === 4 && weekday ? weekday : label}</span>
         </>
-        const classes = `flex min-h-[56px] w-full flex-col items-center justify-center ${active ? 'text-[#e1171e]' : 'text-[#5b534e]'}`
+        const classes = `flex min-h-[52px] w-full flex-col items-center justify-center ${active ? 'text-[#e1171e]' : 'text-[#5b534e]'}`
         return <li key={label}>{index === 0 || index === 4
           ? <button type="button" aria-current={active ? 'page' : undefined} className={`${classes} cursor-pointer`} onClick={() => onPage(index === 0 ? 'discover' : 'orders')}>{contents}</button>
           : <span className={classes}>{contents}</span>}</li>
@@ -102,7 +106,7 @@ function Welcome({ ended, back, onChoose }: { ended: boolean; back: () => void; 
   </main>
 
   return <main lang="de" className="relative grid min-h-dvh place-items-center bg-[#333] px-10 pb-5 text-white motion-safe:animate-[planner-dissolve_300ms_ease-out]">
-    <button type="button" aria-label="Zurück" onClick={back} className="absolute inset-x-0 top-0 flex h-14 cursor-pointer items-center justify-between px-6"><Art file="f682bacdaa187940.svg" className="size-6" fallback="←" /><Art file="30bb7a4d616ab975.svg" className="size-6" /></button>
+    <button type="button" aria-label="Zurück" onClick={back} className="absolute inset-x-0 top-[max(32px,env(safe-area-inset-top,0px))] flex h-14 cursor-pointer items-center justify-between px-6"><Art file="f682bacdaa187940.svg" className="size-6" fallback="←" /><Art file="30bb7a4d616ab975.svg" className="size-6" /></button>
     <div className="flex w-full max-w-[295px] flex-col gap-5 text-center">
       <h1 tabIndex={-1} className="pb-5 [font-family:'Plus_Jakarta_Sans:Bold',sans-serif] text-[22px] leading-[normal] font-bold tracking-[-0.18px] text-[#fcfaf9]">Szenario beendet</h1>
       <button type="button" onClick={() => onChoose(0)} className={`${medium} min-h-11 cursor-pointer rounded-2xl bg-[#f8f5f2] px-3 py-3 text-[14px] leading-[normal] tracking-[-0.09px] text-[#333] hover:bg-white`}>Zum Anfang</button>
@@ -167,7 +171,7 @@ function Discover({ scenario, onOrders, onPlanner }: { scenario: number; onOrder
   return <>
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
     <div className="mx-auto max-w-2xl pb-6">
-    <header className="flex items-center justify-between px-4 pt-[max(32px,env(safe-area-inset-top))]">
+    <header className="flex items-center justify-between px-4 pt-[calc(var(--page-top)+10px)]">
       <h1 tabIndex={-1}><button type="button" onClick={onPlanner} className={`${medium} flex min-h-11 cursor-pointer items-center gap-1.5 tracking-[-0.18px] text-[#3f7326]`}>Lieferzeit wählen <Art file="d25ac1a92d780f6f.svg" /></button></h1>
       <div className="flex items-center gap-2"><span className="relative h-7 w-10 rounded-[7px] bg-[#295813] px-1 pt-[10px] text-[10px] text-white"><Art file="b64fa291cba68322.svg" className="absolute top-1 left-1" />Family</span><span className="grid size-11 place-items-center"><Art file="bd73dc1a89ef37c3.svg" className="size-6" /></span></div>
     </header>
@@ -187,7 +191,7 @@ function Discover({ scenario, onOrders, onPlanner }: { scenario: number; onOrder
       <button type="button" className="cursor-pointer" onClick={onOrders}>Aus deinem Warenkorb ›</button>
     </h2>
     <ProductStrip label="Aus deinem Warenkorb" className="gap-1 px-2">
-      {basket.filter(([, name]) => !frequent.some(([, title]) => title === name)).map(([file, name, price, size, color, oldPrice]) =>
+      {basket.filter(([, name]) => !frequent.some(([, title]) => title === name)).map(([file, name, price, size, color, , oldPrice]) =>
         <article key={name} className="w-[167px] shrink-0">
           <ProductTile file={file} color={color} crop="inset-0 size-full object-contain p-2" />
           <ProductInfo detail={size} name={name} price={price} oldPrice={oldPrice} />
@@ -212,12 +216,12 @@ function Hero({ image, note, heading, second = false }: { image: string; note: s
 
 function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario: number; selection: string; onBasket: () => void; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
-    <div className="mx-auto w-full max-w-2xl pt-[max(32px,env(safe-area-inset-top))]">
-      <header className="flex h-[52px] items-center justify-between pr-4 pl-7">
-        <h1 tabIndex={-1} className={`${semibold} text-[24px] tracking-[-0.45px]`}>Bestellungen</h1>
-        <span className="grid size-11 place-items-center"><Art file="8b51b5ba606e8e23.svg" className="size-6" /></span>
+    <div className="mx-auto w-full max-w-2xl pt-(--page-top)">
+      <header className="flex h-[54px] items-center justify-between pt-2.5 pr-4 pb-3 pl-7">
+        <h1 tabIndex={-1} className={`${semibold} pt-0.5 text-[24px] leading-[normal] tracking-[-0.45px]`}>Bestellungen</h1>
+        <span className="grid h-full w-11 place-items-center"><Art file="8b51b5ba606e8e23.svg" className="size-6" /></span>
       </header>
-      <article className={`${panel} mx-3 mt-4 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
+      <article className={`${panel} mx-3 mt-0.5 overflow-hidden rounded-[32px] py-5 shadow-[0_3px_40px_#33333312]`}>
         <button type="button" onClick={onBasket} className="block w-full cursor-pointer px-6 pb-3.5 text-left">
           <h2 className={`${semibold} text-[18px] leading-[normal] tracking-[-0.26px]`}>Warenkorb <span className="[font-family:'Inter:Regular',sans-serif] text-sm font-normal">(34)</span></h2>
           <p className="text-sm text-[#5b534e]">{selection || 'Keine Lieferzeit gewählt'}</p>
@@ -243,13 +247,13 @@ function Orders({ scenario, selection, onBasket, onPlanner, onPage }: { scenario
 function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: () => void; onPage: (screen: Screen) => void }) {
   return <>
     <div className="mx-auto w-full max-w-2xl flex-1">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4">
-        <button type="button" aria-label="Zurück zu Bestellungen" onClick={() => onPage('orders')} className="grid size-11 cursor-pointer place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" fallback="←" /></button>
-        <span className="grid size-11 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 pt-[calc(var(--page-top)+4px)] pb-2">
+        <button type="button" aria-label="Zurück zu Bestellungen" onClick={() => onPage('orders')} className="grid size-10 cursor-pointer place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" fallback="←" /></button>
+        <span className="grid size-10 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
       </header>
-      <h1 tabIndex={-1} className={`${semibold} px-3 pt-9 pb-3 text-[20px] tracking-[-0.33px]`}>Im Warenkorb</h1>
+      <h1 tabIndex={-1} className={`${semibold} px-3 pt-6 pb-4 text-[20px] leading-[25px] tracking-[-0.33px]`}>Im Warenkorb</h1>
       <ul className="px-2">
-        {basket.map(([file, name, price, size, color, oldPrice], index) => <li key={name} className="flex items-center gap-2 border-b border-[#f8f5f2] py-2.5">
+        {basket.map(([file, name, price, size, color, , oldPrice], index) => <li key={name} className="flex items-center gap-2 border-b border-[#f8f5f2] py-2.5">
           <div className="relative size-[92px] shrink-0 overflow-hidden rounded-xl" style={{ backgroundColor: color }}>
             <Art file={`${file}.png`} className={`size-full ${index < 4 || index === 6 || index === 11 ? 'object-cover' : 'object-contain p-2'}`} />
             <span className={`${semibold} absolute bottom-1 left-1 grid size-7 place-items-center rounded-lg bg-white`}>{index === 14 ? 2 : 1}</span>
@@ -261,11 +265,79 @@ function Basket({ scenario, onPlanner, onPage }: { scenario: number; onPlanner: 
         {([['Rabatt', '-10.45'], ['Lieferung', 'Gratis'], ['Gesamt', '71.18']] as const).map(([label, value]) => <div key={label} className="flex justify-between"><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
     </div>
-    <div className="sticky bottom-[69px] z-10 mx-auto w-full max-w-2xl bg-white/95 px-3 pt-2 pb-4">
-      <button type="button" onClick={onPlanner} className={`${green} min-h-[51px]`}>{scenario === 1 ? 'Wähle deine Lieferzeit' : 'Wähle dein Zeitfenster'}</button>
+    <div className="sticky bottom-0 z-10 shrink-0">
+      <div className="mx-auto w-full max-w-2xl bg-white/95 px-3 pt-2 pb-4">
+        <button type="button" onClick={onPlanner} className={`${green} min-h-[51px]`}>{scenario === 1 ? 'Wähle deine Lieferzeit' : 'Wähle dein Zeitfenster'}</button>
+      </div>
+      <Footer screen="basket" onPage={onPage} scenario={scenario} />
     </div>
-    <Footer screen="basket" onPage={onPage} scenario={scenario} />
   </>
+}
+
+function DeliveryDetail({ scenario, selection, onPage }: {
+  scenario: number; selection: DeliverySlot; onPage: (screen: Screen) => void
+}) {
+  const { weekday, date, time } = selection
+  return <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col pt-(--page-top) motion-safe:animate-[planner-dissolve_300ms_ease-out]">
+    <header className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
+      <span className="grid size-10 place-items-center"><Art file="e64f3fd99858b432.svg" className="size-6" /></span>
+      <h1 tabIndex={-1} aria-label={`${weekday}, ${date}, ${time}`} className="flex flex-col items-center gap-px leading-[normal] outline-none">
+        <span className={`${semibold} text-[18px] tracking-[-0.26px]`}>{weekday}</span>
+        <span className={`${medium} flex items-center gap-1 text-[14px] tracking-[-0.09px] text-[#787570]`}>
+          {date}<span aria-hidden="true" className="size-[3px] rounded-full bg-[#c9c6c3]" />{time}
+        </span>
+      </h1>
+      <span className="grid size-10 place-items-center"><Art file="30bb7a4d616ab975.svg" className="size-6" /></span>
+    </header>
+    <section aria-labelledby="basket-title" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-20 [scrollbar-width:none]">
+      <h2 id="basket-title" className={`px-3 pb-4 [font-family:'Plus_Jakarta_Sans:Bold',sans-serif] text-[20px] leading-[normal] font-bold tracking-[-0.18px] ${scenario === 1 ? 'pt-0.5' : 'pt-6'}`}>Im Warenkorb</h2>
+      <ul>
+        {basket.map(([file, name, price, size, color, crop, oldPrice, strike], index) => (
+          <li key={name} className={`relative flex items-center gap-2 px-2 pt-2 pb-[9px] after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-[#f8f5f2] ${index < 4 ? 'min-h-[113px]' : ''}`}>
+            <div className="relative size-[92px] shrink-0 overflow-hidden rounded-xl" style={{ backgroundColor: index === 14 ? '#f0e8dd' : color }}>
+              <Art file={`${file}.png`} className={`absolute ${crop}`} />
+              <span className="absolute bottom-1 left-1 grid size-7 place-items-center rounded-lg bg-white [font-family:'Inter:Bold',sans-serif] font-bold tracking-[-0.18px]">{index === 14 ? 2 : 1}</span>
+            </div>
+            <div className={`${medium} flex flex-col gap-0.5 text-[14px] leading-[normal] tracking-[-0.09px]`}>
+              <p className={semibold}>{name} <span aria-hidden="true" className={medium}>›</span></p>
+              <p className={`flex h-[22px] items-center gap-1 ${oldPrice ? 'text-[#b40117]' : ''}`}>
+                {price}
+                {oldPrice && <del className="relative text-[12px] tracking-[0.01px] text-black/40 no-underline">
+                  {oldPrice}<Art file={`${strike}.svg`} className="absolute top-0 left-1/2 max-w-none -translate-x-1/2" />
+                </del>}
+              </p>
+              {size.split(' · ').map(part => <p key={part} className="pt-px text-[12px] tracking-[0.01px] text-[#787570]">{part}</p>)}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className={`${medium} px-4 pt-3 pb-5 text-sm tracking-[-0.09px]`}>Produkte als <strong className="[font-family:'Inter:Bold',sans-serif] font-bold">eigenes Rezept</strong> speichern ›</p>
+      <dl className="space-y-2 px-3 py-6 text-[14px] leading-[normal] tracking-[-0.09px] text-[#5b534e]">
+        <div className="flex items-center justify-between">
+          <dt className={`${medium} rounded-md bg-[#fbd92b] px-1 py-[2.5px] text-[12px] tracking-[0.01px] text-[#333]`}>Rabatt</dt><dd>-10.45</dd>
+        </div>
+        <div className="flex justify-between"><dt>Lieferung</dt><dd className={medium}>Gratis</dd></div>
+        <div className={`${semibold} flex items-center justify-between bg-repeat-x pt-2 text-[16px] tracking-[-0.18px] text-[#333] bg-[url('/planner/44a5aa40d9df8455.svg')]`}>
+          <dt>Gesamt</dt>
+          <dd className="flex items-center gap-[3px]">
+            <del className="relative grid h-5 w-[39px] place-items-center text-[14px] tracking-[-0.09px] text-[#333]/40 no-underline">
+              81.63<Art file="3f1627ab9e084bc5.svg" className="absolute inset-0" />
+            </del>
+            71.18
+          </dd>
+        </div>
+      </dl>
+    </section>
+    <div className="relative shrink-0">
+      <div className="absolute inset-x-3 bottom-full mb-4">
+        <button type="button" onClick={() => onPage('end')} className={`${green} relative min-h-[51px] tracking-[-0.18px]`}>
+          Zur Kasse
+          <span className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-white/12 p-2 text-[14px] leading-[normal] tracking-[-0.09px]">49.20</span>
+        </button>
+      </div>
+      <Footer screen="detail" scenario={scenario} onPage={onPage} weekday={weekday} />
+    </div>
+  </div>
 }
 
 function PlannerSheet({ scenario, day, slot, onDay, onSlot, onClose, onConfirm, Picker }: {
@@ -367,8 +439,7 @@ export function DeliveryPlanner({ Picker }: { Picker: ComponentType<PickerProps>
   const [sheet, setSheet] = useState(false)
   const [day, setDay] = useState(0)
   const [slot, setSlot] = useState<number | null>(null)
-  const [selection, setSelection] = useState('')
-  const [origin, setOrigin] = useState<Screen>('orders')
+  const [selection, setSelection] = useState<DeliverySlot | null>(null)
   const app = useRef<HTMLDivElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -377,30 +448,31 @@ export function DeliveryPlanner({ Picker }: { Picker: ComponentType<PickerProps>
 
   function choose(next: number) {
     setSheet(false)
-    setSelection('')
+    setSelection(null)
     if (!next) { setScreen('start'); return }
     setScenario(next)
     setScreen('discover')
   }
 
   function open() {
-    setOrigin(screen)
     setDay(scenario === 1 ? 0 : 1)
     setSlot(null)
     setSheet(true)
   }
 
   return <div ref={app} lang="de" className="[font-family:'Inter:Regular',sans-serif] text-[#333]">
-    {screen === 'start' || screen === 'end' ? <Welcome key={screen} ended={screen === 'end'} onChoose={choose} back={() => { setScreen(origin); setSheet(true) }} /> :
-      <main className={`flex flex-col bg-white ${screen === 'discover' ? 'h-dvh' : 'min-h-dvh'}`}>
-        {screen === 'discover' ? <Discover scenario={scenario} onOrders={() => setScreen('orders')} onPlanner={open} /> : screen === 'orders'
-          ? <Orders scenario={scenario} selection={selection} onBasket={() => setScreen('basket')} onPlanner={open} onPage={setScreen} />
+    {screen === 'start' || screen === 'end' ? <Welcome key={screen} ended={screen === 'end'} onChoose={choose} back={() => setScreen('detail')} /> :
+      <main className={`flex flex-col bg-white [--page-top:max(54px,env(safe-area-inset-top,0px))] ${screen === 'discover' ? 'h-dvh' : 'min-h-dvh'}`}>
+        {screen === 'detail' && selection ? <DeliveryDetail scenario={scenario} selection={selection} onPage={setScreen} />
+          : screen === 'discover' ? <Discover scenario={scenario} onOrders={() => setScreen('orders')} onPlanner={open} /> : screen === 'orders'
+          ? <Orders scenario={scenario} selection={selection ? `${selection.weekday} ${selection.date} · ${selection.time}` : ''} onBasket={() => setScreen(selection ? 'detail' : 'basket')} onPlanner={open} onPage={setScreen} />
           : <Basket scenario={scenario} onPlanner={open} onPage={setScreen} />}
       </main>}
     {sheet && <PlannerSheet scenario={scenario} day={day} slot={slot} onDay={(next) => { setDay(next); setSlot(null) }} onSlot={setSlot} onClose={() => setSheet(false)} onConfirm={(time) => {
-      setSelection(`${days[day].replace('|', ' ')} · ${time}`)
+      const [shortDay, date] = days[day].split('|')
+      setSelection({ weekday: weekdays[shortDay], date, time })
       setSheet(false)
-      setScreen('end')
+      setScreen('detail')
     }} Picker={Picker} />}
   </div>
 }
