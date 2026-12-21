@@ -118,6 +118,22 @@ function Chevron({ direction, visible, onClick }: { direction: 'left' | 'right';
   )
 }
 
+function playRulerTick(hour: boolean, label: HTMLLabelElement | null) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(hour ? 12 : 5)
+    return
+  }
+
+  // Safari's native switch has a fixed pulse. Cluster two pulses for an hour.
+  if (!label?.control || !('switch' in label.control)) return
+  label.click()
+  if (hour) {
+    const accent = window.setTimeout(() => label.click(), 24)
+    return () => window.clearTimeout(accent)
+  }
+}
+
 function TimePicker({ value, onChange }: PickerProps) {
   const id = useId()
   const stack = useRef<HTMLDivElement>(null)
@@ -130,7 +146,9 @@ function TimePicker({ value, onChange }: PickerProps) {
   const current = preview ?? cursorAt(value ?? 0)
   const { position: rulerPosition, selection } = current
   const active = value === null ? null : slotAt(selection).period
-  const previous = useRef(value)
+  const hapticSwitch = useRef<HTMLLabelElement>(null)
+  const tick = value === null ? null : Math.round(rulerPosition)
+  const previousTick = useRef(tick)
 
   useLayoutEffect(() => {
     ruler.current?.focus({ preventScroll: true })
@@ -139,12 +157,14 @@ function TimePicker({ value, onChange }: PickerProps) {
     }
   }, [active])
 
-  useEffect(() => {
-    if (previous.current !== null && previous.current !== value && navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      navigator.vibrate(7)
-    }
-    previous.current = value
-  }, [value])
+  useLayoutEffect(() => {
+    const previous = previousTick.current
+    previousTick.current = tick
+    if (previous === null || tick === null || previous === tick) return
+    // In a gap the selected window can jump while the ruler keeps moving.
+    if (cursorAt(selection).position !== tick) return
+    return playRulerTick(slotAt(selection).step % stepsPerHour === 0, hapticSwitch.current)
+  }, [tick, selection])
 
   const show = useCallback((cursor: Cursor) => {
     setPreview(cursor)
@@ -242,6 +262,7 @@ function TimePicker({ value, onChange }: PickerProps) {
   function select(cursor: Cursor) {
     if (drag.current) return
     cancelMotion()
+    previousTick.current = Math.round(cursor.position)
     show(cursor)
   }
 
@@ -283,6 +304,9 @@ function TimePicker({ value, onChange }: PickerProps) {
     onPointerCancel={endDrag}
     onLostPointerCapture={endDrag}
   >
+    <label hidden ref={hapticSwitch}>
+      <input type="checkbox" tabIndex={-1} ref={input => input?.setAttribute('switch', '')} />
+    </label>
     {periods.map((period) => {
       const { title, first, last, gaps, rulerOffset, totalSteps } = period
       const open = active === period
