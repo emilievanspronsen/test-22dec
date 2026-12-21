@@ -81,6 +81,7 @@ const tabs = [
 ]
 const semibold = "[font-family:'Inter:Semi_Bold',sans-serif] font-semibold"
 const medium = "[font-family:'Inter:Medium',sans-serif] font-medium"
+const indicatorInset = 'pb-[max(10px,env(safe-area-inset-bottom,0px))]'
 const panel = 'border border-[#33333314] bg-white'
 const green = `min-h-11 w-full cursor-pointer rounded-2xl bg-[#295813] px-4 py-2 text-white hover:bg-[#214311] ${medium}`
 
@@ -91,7 +92,7 @@ function Art({ file, className = '', alt = '', fallback = '·' }: { file: string
 }
 
 function Footer({ screen, onPage, scenario, weekday }: { screen: Screen; onPage: (screen: Screen) => void; scenario: number; weekday?: string }) {
-  return <nav aria-label="Hauptnavigation" className="relative z-10 shrink-0 bg-white px-2 pb-[max(28px,env(safe-area-inset-bottom,0px))] shadow-[inset_0_1px_0_#f8f5f2]">
+  return <nav aria-label="Hauptnavigation" className={`relative z-10 shrink-0 bg-white px-2 ${indicatorInset} shadow-[inset_0_1px_0_#f8f5f2]`}>
     <ul className="mx-auto grid max-w-2xl grid-cols-5">
       {tabs.map(([label, home, other], index) => {
         const active = screen === 'discover' ? index === 0 : index === 4
@@ -412,7 +413,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
     className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto h-[calc(100dvh-max(24px,env(safe-area-inset-top)))] max-h-none w-full max-w-xl overflow-hidden rounded-t-[32px] bg-white p-0 text-[#333] backdrop:bg-black/35"
   >
     <div className="flex h-full flex-col">
-      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-9' : 'h-11'}`}>
+      <button type="button" aria-label="Lieferzeit-Auswahl schließen" onClick={onClose} className={`group flex w-full shrink-0 cursor-pointer items-start justify-center pt-2 focus-visible:outline-none ${isTimePicker ? 'h-8' : 'h-11'}`}>
         <span className="h-1 w-12 rounded-full bg-[#c9c6c3] group-focus-visible:outline-2 group-focus-visible:outline-offset-2" />
       </button>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none]">
@@ -432,17 +433,19 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
             </button>
           })}
         </div>
-        <div className={isTimePicker ? 'mx-auto mt-6 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
+        <div className={isTimePicker ? 'mx-auto mt-4 h-0 w-[312px] max-w-[calc(100%-3rem)] shrink-0' : 'mx-8 mt-8 h-px shrink-0 overflow-hidden bg-[#f8f5f2]'}>
           <Art file="a5d2ad5a0c8be2d9.svg" className={isTimePicker ? '-translate-y-px' : 'mx-auto max-w-none'} />
         </div>
         <span role="status" className="sr-only">{loading ? 'Lade Lieferzeiten' : 'Lieferzeiten'} für {dateLabel}</span>
         {/* Allow the day strip to scroll out even when all slots fit on screen. */}
         <div key={day} aria-busy={loading} className="min-h-full">
-          <header className={`px-4 text-center ${isTimePicker ? 'pt-6 pb-7' : 'pt-8 pb-6'}`}>
+          <header className={`px-4 pb-6 text-center ${isTimePicker ? 'pt-4' : 'pt-8'}`}>
             <h2 id="planner-title" className={`${semibold} text-[20px] tracking-[-0.33px] ${isTimePicker ? 'leading-6' : 'leading-[normal]'}`}>
               {isTimePicker ? 'Wähle dein Zeitfenster' : 'Wähle deine Lieferzeit'}
             </h2>
-            <p className={`mt-1 text-sm text-[#5b534e] ${isTimePicker ? 'leading-[19px] tracking-[-0.09px]' : ''}`}>Am Vortag erhältst du ein 20-Minuten-Zeitfenster</p>
+            <p className={`mt-1 ${isTimePicker ? 'text-[16px] leading-[21px] tracking-[-0.18px] text-[#787570]' : 'text-sm text-[#5b534e]'}`}>
+              {isTimePicker ? 'Am Vortag erhältst du ein 20-Min-Zeitfenster' : 'Am Vortag erhältst du ein 20-Minuten-Zeitfenster'}
+            </p>
           </header>
           {loading ? <div aria-hidden="true" className="slot-previews relative mx-6 space-y-3 overflow-hidden">
             {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
@@ -453,7 +456,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               role="switch"
               aria-checked={oneHour}
               onClick={toggleDuration}
-              className={`${medium} mt-3 flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
+              className={`${medium} mt-3 flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
             >
               <span aria-hidden="true" className={`relative h-7 w-[50.4px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331a]'}`}>
                 <span className={`absolute top-[2.8px] left-[2.8px] size-[22.4px] rounded-full bg-white shadow-[0_2.8px_5.6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
@@ -485,8 +488,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
           </div>}
         </div>
       </div>
-      {isTimePicker && <div className="shrink-0 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom,0px))]">
-        <button type="button" disabled={loading} className={`${green} min-h-[51px] disabled:cursor-wait disabled:opacity-50`} onClick={() => selected ? confirm(`${selected.start} - ${selected.end}`, oneHour ? hourlyFeeCents : 0) : setSlot(timeline.periods[0].initial)}>Wähle Zeitfenster</button>
+      {isTimePicker && <div className={`shrink-0 px-4 pt-6 ${indicatorInset}`}>
+        <button type="button" disabled={loading} className={`${green} mb-2 min-h-[51px] disabled:cursor-wait disabled:opacity-50`} onClick={() => selected ? confirm(`${selected.start} - ${selected.end}`, oneHour ? hourlyFeeCents : 0) : setSlot(timeline.periods[0].initial)}>Wähle Zeitfenster</button>
       </div>}
     </div>
   </dialog>
