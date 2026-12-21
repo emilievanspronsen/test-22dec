@@ -28,18 +28,19 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
   return <img alt="" draggable={false} className="block shrink-0" src={assets[kind]} style={{ width, height }} onError={() => setFailed(true)} />
 }
 
-// Moving the quarter lines toward the dot equalizes the gaps between marks.
+// Reserve enough room for an hour at either edge. Changing the inset for
+// ticks or dots would stretch the ruler as it slides between quarter hours.
 const hourWidth = 42
+const scaleInset = hourWidth / 2 + 4
 const dotWidth = 3
-const scaleInset = 6 + hourWidth / 2
+// Moving the quarter lines toward the dot equalizes the gaps between marks.
 const quarterOffset = (hourWidth - dotWidth) / 4
 const markOffsets = [0, quarterOffset, 0, -quarterOffset]
-const edgeInsets = [scaleInset, 2, 3.5, 2]
 
-function atPosition(values: number[], position: number) {
+function markOffset(position: number) {
   const step = Math.floor(position)
   const fraction = position - step
-  return values[step % stepsPerHour] * (1 - fraction) + values[(step + 1) % stepsPerHour] * fraction
+  return markOffsets[step % stepsPerHour] * (1 - fraction) + markOffsets[(step + 1) % stepsPerHour] * fraction
 }
 
 function gapStartMark(step: number) {
@@ -49,16 +50,14 @@ function gapStartMark(step: number) {
 
 function TimeScale({ position, period }: { position: number; period: Period }) {
   const { firstHour, totalSteps, gaps, windowSteps } = period
-  // A tick can sit nearer the rounded edge than a full hour label.
-  const inset = atPosition(edgeInsets, position)
-  const edge = `${-inset}px`
-  const originOffset = atPosition(markOffsets, position)
+  const edge = `${-scaleInset}px`
+  const originOffset = markOffset(position)
   function markPosition(step: number) {
     const offset = markOffsets[step % stepsPerHour] - originOffset
     return `calc(${(step - position) / windowSteps * 100}% + ${offset}px)`
   }
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: inset }}>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ insetInline: scaleInset }}>
       {/* The slider clips the outer corners; availability gaps stay square. */}
       {Array.from({ length: gaps.length + 1 }, (_, index) => {
         const previous = gaps[index - 1]
@@ -82,10 +81,10 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
           return <span
             key={step}
             className="absolute inset-y-0 -ml-6 flex w-12 items-center justify-center"
-            style={{ left: markPosition(step), opacity: opacity * (unavailable ? 1 : 0.8) }}
+            style={{ left: markPosition(step), opacity }}
           >
             {step % stepsPerHour === 0 ? (
-              <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#333]'}`}>
+              <span className={`block whitespace-nowrap [font-family:'Inter:Medium',sans-serif] text-[16px] font-medium leading-[17px] tracking-[-0.26px] ${unavailable ? 'text-[#c9c6c3] line-through decoration-from-font [text-decoration-skip-ink:none]' : 'text-[#5b534e]'}`}>
                 {timeAt(step, firstHour)}
               </span>
             ) : step % 2 === 0
@@ -100,7 +99,7 @@ function TimeScale({ position, period }: { position: number; period: Period }) {
 
 function TimeBadge({ value }: { value: string }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center justify-center rounded-full bg-[#333] px-2 py-[7px] text-base leading-5 font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:text-sm">
+    <span className="flex w-16 min-w-0 items-center justify-center rounded-full border border-[#3333330a] bg-[#333] px-2 py-[7px] text-base leading-5 font-medium tracking-[-0.18px] whitespace-nowrap text-white [font-family:'Inter:Medium',sans-serif] max-[360px]:text-sm">
       {value}
     </span>
   )
@@ -334,7 +333,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
             className={`relative flex w-full items-center gap-3 rounded-[20px] px-6 text-base leading-5 tracking-[-0.18px] ${open ? "h-[45px] pt-5 [font-family:'Inter:Semi_Bold',sans-serif] font-semibold" : "cursor-pointer py-5 [font-family:'Inter:Medium',sans-serif] font-medium hover:bg-[#fcfaf9]"}`}
           >
             <span className="shrink-0">{title}</span>
-            <span aria-hidden="true" className={`ml-auto flex w-[159px] min-w-0 items-center gap-1.5 transition-opacity duration-200 ${open ? 'opacity-100' : 'absolute right-6 opacity-0'}`}>
+            <span aria-hidden="true" className={`ml-auto flex min-w-0 items-center gap-1.5 transition-opacity duration-200 ${open ? 'opacity-100' : 'absolute right-6 opacity-0'}`}>
               <TimeBadge value={start} />
               <Mark kind="separator" width={7} height={2} />
               <TimeBadge value={end} />
@@ -371,7 +370,7 @@ function TimePicker({ value, onChange, timeline }: PickerProps) {
                 className={`relative isolate h-[52px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[20px] bg-white select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#333] ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <TimeScale position={position} period={period} />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-[1.5px] border-[#33333314] opacity-80" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[#33333314]" />
               </div>
               <Chevron direction="right" visible={rulerPosition < rulerEnd} onClick={() => nudge(1)} />
             </div>

@@ -460,12 +460,14 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               onClick={toggleDuration}
               className={`${medium} mt-3 flex min-h-[42px] w-full cursor-pointer items-center gap-4 rounded-[20px] py-1.5 pr-2 pl-0.5 text-left leading-[normal]`}
             >
-              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#3f7326]' : 'bg-[#3333331a]'}`}>
-                <span className={`absolute top-[3px] left-[3px] size-6 rounded-full bg-white shadow-[0_3px_6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
+              <span aria-hidden="true" className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#5b534e]' : 'bg-[#33333314]'}`}>
+                <span className={`absolute top-[3px] left-[3px] grid size-6 place-items-center rounded-full bg-white shadow-[0_3px_6px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`}>
+                  {!oneHour && <Art file="/assets/7c84155a4caf5619.svg" className="-rotate-45" />}
+                </span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
-                <span className="ml-auto shrink-0 pt-0.5 text-right text-[12px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
+                <span className="ml-auto shrink-0 pt-0.5 text-right text-[14px] tracking-[-0.09px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
               </span>
             </button>}
           </div> : day === 0 ? <div className="flex flex-col gap-6 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
@@ -474,8 +476,8 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               Neu: Lieferung am selben Tag
             </div>
             <div className="flex flex-col gap-1.5">
-              {slotButton('20:00 - 22:00', 0, '', true)}
-              {slotButton('21:00 - 22:00', 200, '', true)}
+              {slotButton('20:00 - 22:00', 400, '', true)}
+              {slotButton('21:00 - 22:00', 350, '', true)}
             </div>
           </div> : <div className="flex flex-col gap-3 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
             <section className="flex flex-col gap-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
