@@ -453,10 +453,12 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               role="switch"
               aria-checked={oneHour}
               onClick={toggleDuration}
-              className={`${medium} mt-6 flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-[20px] border border-[#3333330a] bg-[#fcfaf9] py-1.5 pr-[15px] pl-[19px] text-left leading-[normal] max-[360px]:gap-2`}
+              className={`${medium} mt-3 flex min-h-[54px] w-full cursor-pointer items-center gap-4 rounded-[20px] px-2 py-1.5 text-left leading-[normal]`}
             >
-              <span className="flex-1 text-[14px] tracking-[-0.09px]">Zeitfenster von 1 Stunde</span>
-              <span className="shrink-0 text-[12px] text-[#5b534e]">{feeLabel(hourlyFeeCents)}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="text-[16px] tracking-[-0.18px] text-[#5b534e]">Zeitfenster von 1 Stunde</span>
+                <span className="shrink-0 pt-0.5 text-[12px] whitespace-nowrap text-[#787570]">{feeLabel(hourlyFeeCents)}</span>
+              </span>
               <span aria-hidden="true" className={`relative h-6 w-[43.2px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331f]'}`}>
                 <span className={`absolute top-[2.4px] left-[2.4px] size-[19.2px] rounded-full bg-white shadow-[0_2.4px_4.8px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
               </span>
