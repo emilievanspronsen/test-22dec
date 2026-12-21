@@ -386,8 +386,9 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
   const selected = slot === null ? null : timeline.slotAt(slot)
 
   function toggleDuration() {
+    if (!selected) return
     const next = oneHour ? standard : hourly
-    setSlot(selected ? next.nearestStart(selected) : next.periods[0].initial)
+    setSlot(next.nearestStart(selected))
     setOneHour(!oneHour)
   }
 
@@ -447,7 +448,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
             {[0, 1, 2].map(index => <div key={index} className="h-16 rounded-[20px] bg-[#f0f0f0]" />)}
           </div> : isTimePicker ? <div className="px-4 pb-4 motion-safe:animate-[planner-dissolve_140ms_ease-out] min-[360px]:px-6">
             <Picker key={timeline.hours} timeline={timeline} value={slot} onChange={setSlot} />
-            <button
+            {selected && <button
               type="button"
               role="switch"
               aria-checked={oneHour}
@@ -459,7 +460,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               <span aria-hidden="true" className={`relative h-6 w-[43.2px] shrink-0 rounded-full transition-colors duration-200 ${oneHour ? 'bg-[#295813]' : 'bg-[#3333331f]'}`}>
                 <span className={`absolute top-[2.4px] left-[2.4px] size-[19.2px] rounded-full bg-white shadow-[0_2.4px_4.8px_#2727271a] transition-transform duration-200 ease-out ${oneHour ? 'translate-x-full' : ''}`} />
               </span>
-            </button>
+            </button>}
           </div> : day === 0 ? <div className="space-y-1.5 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
             <div className={`${panel} mb-6 flex min-h-[60px] items-center gap-2 rounded-xl px-3 text-sm`}>
               <span aria-hidden="true" className="relative grid size-7 place-items-center rounded-full bg-[#f8f5f2]"><Art file="37b47de7378240c3.svg" className="absolute top-1 right-1" /><Art file="305156ec10146a28.svg" /></span>
