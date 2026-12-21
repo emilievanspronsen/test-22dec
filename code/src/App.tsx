@@ -10,7 +10,7 @@ const assetPathPrefix = '/assets'
 const assets = {
   line: `${assetPathPrefix}/9dadeac0c036b6cf.svg`,
   dot: `${assetPathPrefix}/0df19ca39c131ff9.svg`,
-  separator: `${assetPathPrefix}/c9892319ab8b14c1.svg`,
+  separator: `${assetPathPrefix}/1b0cd60d5ab6e7c9.svg`,
   chevron: `${assetPathPrefix}/c3e6efd3fd0e6134.svg`,
 }
 
@@ -20,7 +20,7 @@ function Mark({ kind, width, height }: { kind: keyof typeof assets; width: numbe
     const [symbol, color] = {
       line: ['│', 'text-[#c9c6c3]'],
       dot: ['·', 'text-[#c9c6c3]'],
-      separator: ['–', 'text-[#5c5c5c]/95'],
+      separator: ['–', 'text-[#787570]/95'],
       chevron: ['›', 'text-[#c9c6c3]'],
     }[kind]
     return <span aria-hidden="true" className={`grid place-items-center leading-none ${color}`} style={{ width, height }}>{symbol}</span>
