@@ -25,7 +25,7 @@ function feeLabel(cents: number) {
 function orderSummary(feeCents: number) {
   const beforeDiscount = 8163 + feeCents
   const discount = 1045
-  const amount = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
+  const amount = (cents: number) => (cents / 100).toFixed(2)
   return {
     discount: amount(-discount),
     delivery: feeCents ? amount(feeCents) : 'Gratis',
