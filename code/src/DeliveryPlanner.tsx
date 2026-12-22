@@ -19,7 +19,6 @@ const sameDaySlots = [
   { time: '20:00 - 22:00', feeCents: 400 },
   { time: '21:00 - 22:00', feeCents: 350 },
 ]
-const sameDayPrice = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const fixedSlots = [['7:00 - 8:00', 350], ['8:00 - 10:00', 200], ['15:00 - 17:00', 200], ['17:00 - 18:00', 350], ['18:00 - 19:00', 350], ['19:00 - 21:00', 200], ['20:30 - 21:30', 350], ['20:30 - 21:30', 350]] as const
 const sharedSlots = ['10:00 - 13:00', '13:00 - 17:00', '21:00 - 22:00']
 
@@ -343,7 +342,7 @@ function DeliveryDetail({ scenario, selection, onPage }: {
         <div className="flex items-center justify-between">
           <dt className={`${medium} rounded-md bg-[#fbd92b] px-1 py-[2.5px] text-[12px] tracking-[0.01px] text-[#333]`}>Rabatt</dt><dd>{summary.discount}</dd>
         </div>
-        <div className="flex justify-between"><dt>Lieferung</dt><dd className={medium}>{selection.sameDay ? sameDayPrice.format(selection.feeCents / 100) : summary.delivery}</dd></div>
+        <div className="flex justify-between"><dt>Lieferung</dt><dd className={medium}>{selection.sameDay ? feeLabel(selection.feeCents) : summary.delivery}</dd></div>
         <div className={`${semibold} flex items-center justify-between bg-repeat-x pt-2 text-[16px] tracking-[-0.18px] text-[#333] bg-[url('/planner/44a5aa40d9df8455.svg')]`}>
           <dt>Gesamt</dt>
           <dd className="flex items-center gap-[3px]">
@@ -409,7 +408,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
     {day === 0 && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
     <span className="flex-1">{label}</span>
     {feeCents > 0 && <span className={`${medium} flex shrink-0 items-center gap-2.5 rounded bg-[#f8f5f2] px-1.5 py-0.5 text-xs leading-[normal] tracking-normal text-[#5b534e]`}>
-      {day === 0 ? <><Art file="019d6f12ce3f72df.svg" />{sameDayPrice.format(feeCents / 100)}</> : feeLabel(feeCents)}
+      {day === 0 && <Art file="019d6f12ce3f72df.svg" />}{feeLabel(feeCents)}
     </span>}
   </button>
   return <dialog
