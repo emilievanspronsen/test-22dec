@@ -9,12 +9,17 @@ export type PickerProps = {
 }
 
 type Screen = 'start' | 'discover' | 'orders' | 'basket' | 'detail' | 'end'
-type DeliverySlot = { weekday: string; date: string; time: string; feeCents: number }
+type DeliverySlot = { weekday: string; date: string; time: string; feeCents: number; sameDay: boolean }
 const weekdays: Record<string, string> = {
   Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag', Sa: 'Samstag',
 }
 const days = ['Di|22 Dez.', 'Mi|23 Dez.', 'Do|24 Dez.', 'Fr|25 Dez.', 'Sa|26 Dez.', 'Mo|28 Dez.', 'Di|29 Dez.', 'Mi|30 Dez.', 'Do|31 Dez.', 'Fr|1 Jan.', 'Sa|2 Jan.', 'Mo|4 Jan.', 'Di|5 Jan.', 'Mi|6 Jan.', 'Do|7 Jan.', 'Fr|8 Jan.', 'Sa|9 Jan.', 'Mo|11 Jan.', 'Di|12 Jan.', 'Mi|13 Jan.', 'Do|14 Jan.', 'Fr|15 Jan.', 'Sa|16 Jan.', 'Mo|18 Jan.', 'Di|19 Jan.', 'Mi|20 Jan.', 'Do|21 Jan.', 'Fr|22 Jan.', 'Sa|23 Jan.']
 const hourlyFeeCents = 200
+const sameDaySlots = [
+  { time: '20:00 - 22:00', feeCents: 400 },
+  { time: '21:00 - 22:00', feeCents: 350 },
+]
+const sameDayPrice = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const fixedSlots = [['7:00 - 8:00', 350], ['8:00 - 10:00', 200], ['15:00 - 17:00', 200], ['17:00 - 18:00', 350], ['18:00 - 19:00', 350], ['19:00 - 21:00', 200], ['20:30 - 21:30', 350], ['20:30 - 21:30', 350]] as const
 const sharedSlots = ['10:00 - 13:00', '13:00 - 17:00', '21:00 - 22:00']
 
@@ -338,7 +343,7 @@ function DeliveryDetail({ scenario, selection, onPage }: {
         <div className="flex items-center justify-between">
           <dt className={`${medium} rounded-md bg-[#fbd92b] px-1 py-[2.5px] text-[12px] tracking-[0.01px] text-[#333]`}>Rabatt</dt><dd>{summary.discount}</dd>
         </div>
-        <div className="flex justify-between"><dt>Lieferung</dt><dd className={medium}>{summary.delivery}</dd></div>
+        <div className="flex justify-between"><dt>Lieferung</dt><dd className={medium}>{selection.sameDay ? sameDayPrice.format(selection.feeCents / 100) : summary.delivery}</dd></div>
         <div className={`${semibold} flex items-center justify-between bg-repeat-x pt-2 text-[16px] tracking-[-0.18px] text-[#333] bg-[url('/planner/44a5aa40d9df8455.svg')]`}>
           <dt>Gesamt</dt>
           <dd className="flex items-center gap-[3px]">
@@ -397,14 +402,14 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
 
   function confirm(time: string, feeCents: number) {
     const [shortDay, date] = days[day].split('|')
-    onConfirm({ weekday: weekdays[shortDay], date, time, feeCents })
+    onConfirm({ weekday: weekdays[shortDay], date, time, feeCents, sameDay: day === 0 })
   }
 
-  const slotButton = (label: string, feeCents: number, className = '', radio = false) => <button type="button" className={`${panel} ${medium} flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-2xl px-[19px] text-left tracking-[-0.18px] hover:bg-[#fcfaf9] ${className}`} onClick={() => confirm(label, feeCents)}>
-    {radio && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
+  const slotButton = (label: string, feeCents: number, className = '') => <button key={label} type="button" className={`${panel} ${medium} flex min-h-[68px] w-full cursor-pointer items-center gap-4 rounded-2xl px-[19px] text-left tracking-[-0.18px] hover:bg-[#fcfaf9] ${className}`} onClick={() => confirm(label, feeCents)}>
+    {day === 0 && <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-[#c9c6c3]" />}
     <span className="flex-1">{label}</span>
     {feeCents > 0 && <span className={`${medium} flex shrink-0 items-center gap-2.5 rounded bg-[#f8f5f2] px-1.5 py-0.5 text-xs leading-[normal] tracking-normal text-[#5b534e]`}>
-      {day === 0 && <Art file="019d6f12ce3f72df.svg" />}{feeLabel(feeCents)}
+      {day === 0 ? <><Art file="019d6f12ce3f72df.svg" />{sameDayPrice.format(feeCents / 100)}</> : feeLabel(feeCents)}
     </span>}
   </button>
   return <dialog
@@ -476,8 +481,7 @@ function PlannerSheet({ scenario, onClose, onConfirm, Picker }: {
               Neu: Lieferung am selben Tag
             </div>
             <div className="flex flex-col gap-1.5">
-              {slotButton('20:00 - 22:00', 400, '', true)}
-              {slotButton('21:00 - 22:00', 350, '', true)}
+              {sameDaySlots.map(({ time, feeCents }) => slotButton(time, feeCents))}
             </div>
           </div> : <div className="flex flex-col gap-3 px-4 pb-6 motion-safe:animate-[planner-dissolve_140ms_ease-out]">
             <section className="flex flex-col gap-2 rounded-3xl bg-[#f8f5f2] px-3 pt-2 pb-3">
